@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.5
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.7.1
+
+- **The template declares menu entries in the platform's sidebar.** `sensolus-app.yaml` gets a `menu` block: a "Sample app" group right after Assets in the Home menu, holding a Device browser entry, plus a commented example of an entry in a platform group (a slot) and of an admin entry with its required `requires.permissions`. Every user of an organisation that added the app sees the entries, starred or not. The rules are under "menu" in the manager's `docs/app-descriptor-spec.md`.
+- **`Home` opens the tab named in `?tab=`** (`helloworld`, `showcase`, `devices`), so the Device browser entry can frame `/?tab=devices`. Any other value opens Hello world, as before.
+- **The backend checks pooled database connections before using them.** `app.py` sets `SQLALCHEMY_ENGINE_OPTIONS` to `pool_pre_ping: True` and `pool_recycle: 1800`. Before this, a connection that Postgres, PgBouncer or a NAT had dropped while idle failed the next request that got it with `OperationalError: server closed the connection unexpectedly`. Hourly jobs were hit most, because their connections sit idle between runs. Existing apps can copy the same four lines into their `app.py`.
+- **A menu group can carry its own icon.** `menu.groups[].iconSvg` takes one inline `<svg>` (with `xmlns` and a `viewBox`, at most 8 KB), which the sidebar draws instead of `icon` as a 16 px mask in its own colour. The template shows it commented out, and its `CLAUDE.md` tells the agent writing the descriptor how to draw one. Leave it commented until the Agent Manager on prod accepts `iconSvg`: an older manager refuses it as an unknown key.
+- **Publish only once the Agent Manager on prod accepts `menu`.** An older manager refuses it as an unknown top-level key, which fails the build of every app scaffolded from this release. `iconSvg` stays commented out in the template until the manager on prod accepts that key too.
+
 ## 0.9.4
 
 ### `@sensolus/snt-agent-kit`

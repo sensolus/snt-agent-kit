@@ -1,13 +1,22 @@
 import { useState, useEffect, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { SntTabs, SntTabPanel, SntDialog, SntButton, SntInput, SntPageHeader } from '@sensolus/snt-agent-kit'
 import { useLocale } from '../i18n'
 import { Helloworld } from './Helloworld'
 import { DeviceBrowser } from './DeviceBrowser'
 import { WidgetShowcase } from './WidgetShowcase'
 
+const TAB_KEYS = ['helloworld', 'showcase', 'devices']
+
 export function Home() {
   const { t } = useLocale()
-  const [activeTab, setActiveTab] = useState('helloworld')
+  // ?tab= opens a tab directly: the platform's menu entry for the Device browser
+  // (sensolus-app.yaml, menu) frames /?tab=devices.
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = searchParams.get('tab')
+    return TAB_KEYS.includes(tab) ? tab : 'helloworld'
+  })
   const [authReady, setAuthReady] = useState(false)
   const [hasCookieToken, setHasCookieToken] = useState(false)
   const [showApiKeyDialog, setShowApiKeyDialog] = useState(false)

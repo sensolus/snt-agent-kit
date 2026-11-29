@@ -202,7 +202,10 @@ organisation that may add the app (`app.allowedOrgTypes`: `normal`, `master`,
 `partner`, `system`, each true or false, set by the scaffolder from the API
 key), the features it uses
 (`database`, `maps`, `reverseGeocoding`, …), the environment variables it needs
-from whoever runs it, and its scheduled actions. The Agent Manager applies
+from whoever runs it, its scheduled actions, and its menu entries in the
+platform's sidebar (`menu`; the template adds a "Sample app" group after Assets
+holding the Device browser, which opens `/?tab=devices`; a group can carry its
+own icon as `iconSvg`, one inline `<svg>` drawn instead of `icon`). The Agent Manager applies
 the file and never edits it: a feature is switched on or off here, not in its
 UI. The platform reads the same file twice:
 from the git repo at registration time (its `build:` block drives the

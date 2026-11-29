@@ -43,6 +43,13 @@ app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-producti
 # Database configuration
 app.config['SQLALCHEMY_DATABASE_URI'] = get_database_uri()
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Flask-SQLAlchemy sets no pool defaults for Postgres. Without these, a connection
+# that Postgres, PgBouncer or a NAT dropped while idle fails the next request that
+# gets it (OperationalError: server closed the connection unexpectedly).
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,  # SELECT 1 on checkout; reconnects if the connection is dead
+    'pool_recycle': 1800,   # replace connections older than 30 min, before idle timeouts hit
+}
 
 # Initialize extensions
 db.init_app(app)

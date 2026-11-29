@@ -72,7 +72,13 @@ An action answers when its job is done, within its `timeoutSeconds`: the platfor
 
 ### App descriptor (sensolus-app.yaml)
 
-`sensolus-app.yaml` at the repo root is the single source of truth for the app manifest (schemaVersion 2.1: the kinds of organisation that may add it, its features, its environment and its scheduled actions). The Agent Manager reads it from the git repo at registration time (its `build:` block drives the Jenkins pipeline), and the Dockerfile bakes it into the image so the backend serves it at `/.well-known/sensolus-app` (the `build:` block is stripped at runtime). Edit the YAML — never hardcode descriptor content in `app.py`.
+`sensolus-app.yaml` at the repo root is the single source of truth for the app manifest (schemaVersion 2.1: the kinds of organisation that may add it, its features, its environment, its scheduled actions and its menu entries in the platform's sidebar). The Agent Manager reads it from the git repo at registration time (its `build:` block drives the Jenkins pipeline), and the Dockerfile bakes it into the image so the backend serves it at `/.well-known/sensolus-app` (the `build:` block is stripped at runtime). Edit the YAML — never hardcode descriptor content in `app.py`.
+
+A menu group's icon is `icon` (one of the sidebar's group icons) or `iconSvg` (one inline `<svg>` with `xmlns` and a `viewBox`, ≤ 8 KB, no scripts or event attributes). The sidebar draws `iconSvg` as a 16 px mask in its own colour: draw a one-colour glyph that reads at 16 px, keep it self-contained, and simplify it (SVGO) rather than paste an editor export. The rules: "menu" in the manager's `docs/app-descriptor-spec.md`.
+
+- Draw on a square `viewBox` (`0 0 24 24` is the usual one) with a little padding. The sidebar's own icons are filled glyphs: filled shapes match them better than strokes.
+- At 16 px, details under ~1.5 units of a 24-unit `viewBox` disappear.
+- Strip editor metadata (`<?xml?>`, `<!DOCTYPE>`, `<metadata>`, `sodipodi:`/`inkscape:` attributes) with `npx svgo icon.svg`. The manager refuses the prolog and the DOCTYPE.
 
 ### Sensolus API spec (openapi.json)
 
