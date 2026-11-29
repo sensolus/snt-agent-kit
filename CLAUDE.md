@@ -52,6 +52,7 @@ Public surface lives in `packages/snt-agent-kit/src/index.js`. It re-exports:
 - `SntUiProvider` / `useSntUi` — injects the backend `api` adapter and `navigate` fn. Apps wrap their tree in this; widgets that hit the API read from `useSntUi().api`.
 - `widgets/index.js` — all `Snt*` widgets, including the map module.
 - `i18n/index.js` — `LocaleProvider`, `useLocale`, formatters.
+- `platform/bridge.js` — the platform bridge (`navigateToDevice`, `navigateToAgentPage`, `isEmbedded`, …): `postMessage` protocol v1 to the platform page that frames the app. The platform's side is `useAgentBridge.ts` in stickntrack-react; keep the two in step.
 
 Map module (`src/widgets/map/`) is the most layered piece. `SntMap` is a thin base primitive (tiles, geocoder, layers panel); domain layers like `SntGeozoneLayer`, `SntDeviceLayer`, `SntMarkerClusterLayer` opt in via `useSntMap()`. The bottom-left "Layers" chip control is populated through `useLayerToggle({ id, label, icon?, defaultVisible?, visible?, onChange? })` — built-in layers (`SntGeozoneLayer`) dogfood the same hook the docs tell consumers to use.
 

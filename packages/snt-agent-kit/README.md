@@ -32,10 +32,11 @@ of every section below.
 
 1. [Setup](#setup)
 2. [App-side contract](#app-side-contract) — `SntUiProvider`, `LocaleProvider`
-3. [Page layout rules](#page-layout-rules)
-4. [Widget catalog](#widget-catalog)
-5. [Design tokens](#design-tokens) — colors, icons
-6. [i18n framework](#i18n-framework)
+3. [Platform bridge](#platform-bridge) — open platform pages, or the app's own, from inside the platform
+4. [Page layout rules](#page-layout-rules)
+5. [Widget catalog](#widget-catalog)
+6. [Design tokens](#design-tokens) — colors, icons
+7. [i18n framework](#i18n-framework)
 
 ---
 
@@ -123,6 +124,67 @@ collision.
 
 Never hardcode locale — pass `intlLocale` + `timezone` from `useLocale()`
 into formatters (`formatShortDate`, `formatDateTime`, `formatNumber`).
+
+---
+
+## Platform bridge
+
+Inside the platform, the app runs in a frame: in its menu entries, and in its
+tabs on the asset page. A link there can't simply route: the app's router
+would change the frame only, and a platform page must open in the platform.
+The bridge asks the platform page to navigate on the app's behalf
+(`window.postMessage`, protocol v1). It acts with the user's own permissions.
+
+```js
+import {
+  isEmbedded, navigateToDevice, navigateToAgentPage, agentAssetTabId,
+} from '@sensolus/snt-agent-kit'
+```
+
+| Function | Opens |
+|---|---|
+| `navigateToDevice(serial, { view?, tab? })` | The asset's page in the platform. `view`: `'details'` (default) or `'settings'`. `tab`: the tab to open (the platform's `tabActive`). |
+| `navigateToGeozone(id, { tab? })` | A geozone's page. |
+| `navigateToOrganisation(id)` | An organisation's dashboard. |
+| `navigateToAgentPage(path, { entry? })` | Another page of **this app**, inside the platform, at a platform URL (`/agents/<agent>/m/<entry>?path=%2Fstations%2FFRA`) that survives a reload, a bookmark and Back. `entry`: the menu entry (`menu.entries[].id`) to highlight; without it, the entry whose path `path` starts with (`/stations/FRA` → the `/stations` entry). Only the app's own pages: the platform takes the app from the frame that sent the message. |
+| `reloadPlatform()` | Reloads the platform page and this frame with it, e.g. after changing the organisation's branding. |
+| `agentAssetTabId(agentName, tabId)` | Not a navigation: the id of an asset tab (`assetTabs[].id` in `sensolus-app.yaml`) to pass as `navigateToDevice`'s `tab`, `agent-<agent name>-<tab id>`. The agent name is the app's name in the platform. |
+| `isEmbedded()` | Not a navigation: `true` when the app runs in a platform frame. |
+
+Each navigation returns a Promise: `true` once the platform accepted it, or a
+`SntBridgeError` with a `code`:
+
+| `code` | Meaning |
+|---|---|
+| `invalid_payload` | A required field is missing or malformed. For `navigateToAgentPage`, the path must start with one `/` and have no `#`, `..`, backslash or whitespace, at most 512 characters. |
+| `not_found` | The user can't see that asset (the platform doesn't tell "missing" from "no permission"), or the app isn't added to the organisation. |
+| `unsupported_type` / `unsupported_target` | The platform is older than the call: `reload` needs 6.2.0, `navigateToAgentPage` needs the platform release with agent asset tabs. |
+| `internal_error` | The platform failed. |
+| `not_embedded` | The app doesn't run in a platform frame (the bridge never posts). |
+| `timeout` | No answer within 10 seconds: the parent page isn't the platform. |
+
+**Links that work in both places.** Call the bridge when embedded, and route
+normally otherwise (the app opened on its own, in development):
+
+```jsx
+function StationLink({ code }) {
+  const { navigate } = useSntUi()
+  const path = `/stations/${encodeURIComponent(code)}`
+  const open = (e) => {
+    e.preventDefault()
+    if (isEmbedded()) navigateToAgentPage(path).catch(() => navigate(path))
+    else navigate(path)
+  }
+  return <a href={path} onClick={open}>{code}</a>
+}
+
+// The platform's asset page, on this app's own asset tab:
+navigateToDevice(serial, { tab: agentAssetTabId('flight-operations', 'flights') })
+```
+
+Every page `navigateToAgentPage` opens is framed at `<app url><path>`, like a
+menu entry: a page the router knows on a hard load (the template's backend
+serves the SPA for any path that isn't an API path).
 
 ---
 

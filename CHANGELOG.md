@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0
+
+### `@sensolus/snt-agent-kit`
+
+- **The platform bridge is part of the kit.** An app framed by the platform (a menu entry, an asset tab) asks the platform page to navigate on its behalf, over the platform's `postMessage` protocol v1. Until now every app carried its own copy of a bridge client:
+  - `navigateToAgentPage(path, { entry? })` (new on the platform side) opens another page of the app itself inside the platform, at a platform URL that survives a reload, a bookmark and Back. `entry` names the menu entry to highlight; without it, the platform picks the entry whose path `path` starts with. The path follows the menu entry rule: one leading `/`, no `#`, `..`, backslash or whitespace, at most 512 characters.
+  - `navigateToDevice(serial, { view?, tab? })` opens the platform's asset page; `agentAssetTabId(agentName, tabId)` gives the `tab` that opens it on one of the app's asset tabs (`agent-<agent name>-<assetTabs id>`).
+  - Also `navigateToGeozone(id, { tab? })`, `navigateToOrganisation(id)`, `reloadPlatform()`, and `isEmbedded()` to pick between the bridge and the app's own router.
+  - Each returns a Promise that resolves to `true`, or rejects with a `SntBridgeError` carrying the platform's `code`, or `not_embedded` / `timeout` (no answer within 10 seconds).
+  - The kit README has a "Platform bridge" section, with a link that works both embedded and on its own.
+
+### `@sensolus/create-snt-agent-app` 0.8.1
+
+- The template's `CLAUDE.md` tells the agent writing the app to navigate through the kit's bridge: `navigateToAgentPage` for the app's own pages, `navigateToDevice` with `agentAssetTabId` for its asset tab, `isEmbedded()` for links that also work outside the platform. It needs kit 0.10.0, and the template still pins kit 0.8.3: raise the pin before importing the bridge.
+
 ## 0.9.6
 
 ### `@sensolus/snt-agent-kit`
