@@ -205,7 +205,10 @@ key), the features it uses
 from whoever runs it, its scheduled actions, and its menu entries in the
 platform's sidebar (`menu`; the template adds a "Sample app" group after Assets
 holding the Device browser, which opens `/?tab=devices`; a group can carry its
-own icon as `iconSvg`, one inline `<svg>` drawn instead of `icon`). The Agent Manager applies
+own icon as `iconSvg`, one inline `<svg>` drawn instead of `icon`), and tabs and
+Status cards on the platform's asset detail page (`assetTabs`, `assetCards`; the
+template has a commented example of each, served by `/asset/{serial}` and
+`/cards/{serial}/summary`). The Agent Manager applies
 the file and never edits it: a feature is switched on or off here, not in its
 UI. The platform reads the same file twice:
 from the git repo at registration time (its `build:` block drives the

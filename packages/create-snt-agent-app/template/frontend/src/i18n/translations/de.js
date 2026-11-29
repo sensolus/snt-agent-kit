@@ -45,4 +45,7 @@ export default {
   'devices.lastAddress': 'Letzte Adresse',
   'devices.noPosition': 'Dieses Gerät hat noch keine Position gemeldet.',
   'devices.pickOne': 'Wählen Sie ein Gerät, um seine Details und seine letzte Position zu sehen.',
+  'asset.loading': 'Asset wird geladen...',
+  'asset.notFound': 'Dieses Asset ist für Sie nicht sichtbar oder existiert nicht.',
+  'asset.fetchFailed': 'Das Asset konnte nicht abgerufen werden',
 }

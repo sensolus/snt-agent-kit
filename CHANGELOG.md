@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.6
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.0
+
+- **Apps can extend the asset detail page.** `assetTabs` adds up to two tabs (one of the app's pages, with the asset's serial in its path; `position` first, after-status or last, where first only applies once the organisation switches it on). `assetCards` adds up to three Status cards: the platform calls the card's endpoint as the user and draws the rows it answers as its own card, or none on 204. The template shows both commented out in `sensolus-app.yaml`, and both examples work as they are:
+  - The tab `/asset/{serial}` is a new page, `AssetPage.jsx`, showing the device's details. It has no header or tabs of its own, because the platform frames it below its tab bar.
+  - The card `/cards/{serial}/summary` (`card_summary` in `app.py`) answers the device's name, product, status (green tag when `ACTIVE`) and last seen time, or 204 when the user's token does not see that serial. The Vite dev server proxies `/cards`.
+  - Both read the device through the Sensolus API with the user's token: the serial in the URL is a hint, never a permission. The template's `CLAUDE.md` says so to the agent writing the descriptor.
+- `package-lock.json` carries the workspaces' versions again. 0.9.5 had left it at 0.9.4 / 0.7.0.
+- **Publish only once the Agent Manager on prod accepts `menu`.** As for 0.9.5. Uncomment `assetTabs` and `assetCards` only once it accepts those keys too: an older manager refuses them as unknown keys.
+
 ## 0.9.5
 
 ### `@sensolus/snt-agent-kit`

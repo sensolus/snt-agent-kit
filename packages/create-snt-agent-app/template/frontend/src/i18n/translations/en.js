@@ -45,4 +45,7 @@ export default {
   'devices.lastAddress': 'Last address',
   'devices.noPosition': 'This device has not reported a position yet.',
   'devices.pickOne': 'Pick a device to see its details and last position.',
+  'asset.loading': 'Loading the asset...',
+  'asset.notFound': 'This asset is not visible to you, or does not exist.',
+  'asset.fetchFailed': 'Failed to fetch the asset',
 }

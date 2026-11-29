@@ -45,4 +45,7 @@ export default {
   'devices.lastAddress': 'Laatste adres',
   'devices.noPosition': 'Dit apparaat heeft nog geen positie doorgegeven.',
   'devices.pickOne': 'Kies een apparaat om de details en de laatste positie te zien.',
+  'asset.loading': 'Asset laden...',
+  'asset.notFound': 'Dit asset is niet zichtbaar voor jou, of bestaat niet.',
+  'asset.fetchFailed': 'Het asset kon niet worden opgehaald',
 }

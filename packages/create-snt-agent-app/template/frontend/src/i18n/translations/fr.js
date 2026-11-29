@@ -45,4 +45,7 @@ export default {
   'devices.lastAddress': 'Dernière adresse',
   'devices.noPosition': 'Cet appareil n’a pas encore transmis de position.',
   'devices.pickOne': 'Choisissez un appareil pour voir ses détails et sa dernière position.',
+  'asset.loading': 'Chargement de l\'actif...',
+  'asset.notFound': 'Cet actif ne vous est pas visible, ou n\'existe pas.',
+  'asset.fetchFailed': 'Impossible de récupérer l\'actif',
 }

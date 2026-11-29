@@ -11,6 +11,11 @@ export default defineConfig({
         target: 'http://localhost:5000',
         changeOrigin: true,
       },
+      // Status cards (sensolus-app.yaml, assetCards): try one at :3000/cards/<serial>/summary.
+      '/cards': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
     },
   },
   build: {

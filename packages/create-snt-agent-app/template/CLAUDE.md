@@ -80,6 +80,8 @@ A menu group's icon is `icon` (one of the sidebar's group icons) or `iconSvg` (o
 - At 16 px, details under ~1.5 units of a 24-unit `viewBox` disappear.
 - Strip editor metadata (`<?xml?>`, `<!DOCTYPE>`, `<metadata>`, `sodipodi:`/`inkscape:` attributes) with `npx svgo icon.svg`. The manager refuses the prolog and the DOCTYPE.
 
+**Asset page.** `assetTabs` adds up to 2 tabs to the platform's asset detail page (one of this app's pages, `path` with `{serial}`; `position` first / after-status / last; `first` only takes effect once the organisation switches it on). `assetCards` adds up to 3 Status cards: the platform calls the card's `path` (with `{serial}`) as the user and draws the JSON rows it gets (`label`, `value`, optional `"type": "datetime"` and `"status": ok|warning|error`, at most 8 rows, plain text), or no card on 204. **Always read the asset through the Sensolus API with the forwarded token; never trust the serial alone.** Answer within 3 seconds. The template's examples, commented out in `sensolus-app.yaml`: the tab `/asset/{serial}` (`frontend/src/pages/AssetPage.jsx`) and the card `/cards/{serial}/summary` (`card_summary` in `backend/app.py`). The rules: "assetTabs" in the manager's `docs/app-descriptor-spec.md`.
+
 ### Sensolus API spec (openapi.json)
 
 `openapi.json` at the repo root describes the Sensolus API **as this app's API key sees

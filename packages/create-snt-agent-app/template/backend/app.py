@@ -169,7 +169,7 @@ def serve_assets(filename):
 # Paths the backend owns. Anything under them that does not match a route above is a
 # genuine 404 and must say so: answering with the SPA shell would turn a typo'd API call
 # into a page of HTML and hide the mistake.
-_BACKEND_PREFIXES = ('api/', 'actions/', '.well-known/')
+_BACKEND_PREFIXES = ('api/', 'actions/', 'cards/', '.well-known/')
 
 
 @app.route('/<path:path>')
@@ -303,6 +303,63 @@ def get_devices_by_filter():
     body = request.get_json()
     data, status_code = make_sensolus_request('/devices/byFilter', extra_params, method='POST', json_body=body)
     return jsonify(data), status_code
+
+
+def _find_device(serial, fields):
+    """The device with exactly this serial, as the caller's token sees it, or None.
+
+    The IDENTIFIER filter matches serials and names partially, so keep only the exact
+    serial. Returns (device or None, status code of the API call).
+    """
+    data, status_code = make_sensolus_request(
+        '/devices/byFilter',
+        {'fields': fields, 'includeCustomData': 'false', 'includeSubscriptionInfo': 'false',
+         'includeProfileInfo': 'false'},
+        method='POST',
+        json_body={
+            'maxResults': 100,
+            'startIndex': 0,
+            'filter': {'field': 'IDENTIFIER', 'value': serial, 'type': 'STRING',
+                       'includedNull': False, 'includedNotNull': False},
+        },
+    )
+    if status_code != 200 or not isinstance(data, dict):
+        return None, status_code
+    device = next((d for d in data.get('data') or [] if d.get('serial') == serial), None)
+    return device, status_code
+
+
+@app.route('/cards/<serial>/summary')
+def card_summary(serial):
+    """A Status card on the platform's asset page (sensolus-app.yaml, assetCards).
+
+    The platform's backend calls this as the user who opened the asset: the user's
+    token arrives as the session cookie, and make_sensolus_request forwards it. The
+    API therefore returns the device only when that user may see it. The serial in
+    the URL is a hint, never a permission: never answer from this app's own data for
+    a serial the API did not return.
+
+    Answer rows of plain text (at most 8), or 204 for "no card for this asset".
+    Any other status, or an answer slower than 3 seconds, shows no card either.
+    The platform shows the labels as they are: they are not translated.
+    """
+    device, status_code = _find_device(serial, 'serial,name,productName,status,lastSeenAlive')
+    if status_code != 200:
+        return jsonify({'error': 'Could not read the device'}), status_code
+    if device is None:
+        return '', 204
+    status = device.get('status')
+    rows = [
+        {'label': 'Name', 'value': device.get('name') or device['serial']},
+        {'label': 'Product', 'value': device.get('productName')},
+        # "status": ok / warning / error draws a green, yellow or red tag; anything
+        # else, or none, shows the value as plain text.
+        {'label': 'Status', 'value': status, 'status': 'ok' if status == 'ACTIVE' else None},
+        # An ISO 8601 time: the platform shows it in the user's time zone and language.
+        {'label': 'Last seen', 'value': device.get('lastSeenAlive'), 'type': 'datetime'},
+    ]
+    # A row without a value would be dropped by the platform anyway.
+    return jsonify({'rows': [r for r in rows if r['value'] not in (None, '')]})
 
 
 LOCATIONIQ_KEY = os.environ.get('LOCATIONIQ_KEY', '')

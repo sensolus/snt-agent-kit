@@ -6,8 +6,9 @@
 #   2. At runtime: baked into the image and served at /.well-known/sensolus-app
 #      (the `build:` block is dropped there — it's registration-only).
 #
-# schemaVersion 2.1: this file owns the app's features, environment, scheduled actions
-# and menu entries; the Agent Manager applies them and never edits them. See
+# schemaVersion 2.1: this file owns the app's features, environment, scheduled actions,
+# menu entries and asset page tabs and cards; the Agent Manager applies them and never
+# edits them. See
 # docs/app-descriptor-spec.md ("Schema (v2)") in the manager repo for the full schema.
 schemaVersion: 2.1
 
@@ -82,6 +83,26 @@ menu:
     #       permissions: [AGENT_MANAGE]
     # At most one group and 5 entries per menu. Slots and every rule: "menu" in
     # docs/app-descriptor-spec.md in the manager repo.
+
+# The asset detail page: tabs (one of this app's pages, with the asset's serial in its
+# path) and Status cards (rows of data the platform draws as its own card). At most 2
+# tabs and 3 cards. position: first (the tab assets open on, once the organisation
+# allows it in the agent's admin page) | after-status | last (the default). A card's
+# endpoint answers JSON rows, or 204 when it has nothing for this asset; the platform
+# calls it as the user, so read the asset through the Sensolus API with the forwarded
+# token and never trust the serial alone. Both examples work as they are: the tab is
+# frontend/src/pages/AssetPage.jsx, the card is card_summary in backend/app.py.
+# Rules: "assetTabs" in docs/app-descriptor-spec.md in the manager repo.
+# assetTabs:
+#   - id: details                # part of the platform URL: renaming it breaks bookmarks
+#     label: { en: Sample details, nl: Voorbeelddetails, fr: Détails exemple, de: Beispieldetails, es: Detalles de ejemplo }
+#     path: /asset/{serial}      # must name {serial}, no other placeholder
+#     position: last
+# assetCards:
+#   - id: summary
+#     label: { en: Sample summary, nl: Voorbeeldoverzicht, fr: Résumé exemple, de: Beispielübersicht, es: Resumen de ejemplo }
+#     path: /cards/{serial}/summary
+#     openTab: details           # the card's arrow opens this tab
 
 build:
   dockerfile: Dockerfile
