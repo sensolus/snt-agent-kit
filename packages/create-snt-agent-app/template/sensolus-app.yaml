@@ -80,7 +80,7 @@ menu:
     #     path: /settings
     #     slot: admin.organisation_settings
     #     requires:
-    #       permissions: [AGENT_MANAGE]
+    #       permissions: [AGENT_ACTIVE_MANAGE]
     # At most one group and 5 entries per menu. Slots and every rule: "menu" in
     # docs/app-descriptor-spec.md in the manager repo.
 
