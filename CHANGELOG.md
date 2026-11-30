@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.1
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.2
+
+- The commented admin entry in the template's `sensolus-app.yaml` requires `AGENT_ACTIVE_MANAGE`. Platform 6.2.2 split `AGENT_MANAGE` into `AGENT_STORE_*` and `AGENT_ACTIVE_*`, and an entry that requires a permission nobody holds stays hidden.
+
 ## 0.10.0
 
 ### `@sensolus/snt-agent-kit`
