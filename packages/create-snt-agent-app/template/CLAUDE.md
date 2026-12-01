@@ -82,7 +82,7 @@ A menu group's icon is `icon` (one of the sidebar's group icons) or `iconSvg` (o
 
 **Asset page.** `assetTabs` adds up to 2 tabs to the platform's asset detail page (one of this app's pages, `path` with `{serial}`; `position` first / after-status / last; `first` only takes effect once the organisation switches it on). `assetCards` adds up to 3 Status cards: the platform calls the card's `path` (with `{serial}`) as the user and draws the JSON rows it gets (`label`, `value`, optional `"type": "datetime"` and `"status": ok|warning|error`, at most 8 rows, plain text), or no card on 204. **Always read the asset through the Sensolus API with the forwarded token; never trust the serial alone.** Answer within 3 seconds. The template's examples, commented out in `sensolus-app.yaml`: the tab `/asset/{serial}` (`frontend/src/pages/AssetPage.jsx`) and the card `/cards/{serial}/summary` (`card_summary` in `backend/app.py`). The rules: "assetTabs" in the manager's `docs/app-descriptor-spec.md`.
 
-**Navigating from inside the platform.** In the platform the app runs in a frame (its menu entries, its asset tabs), so a link must not route the frame to a platform page, nor change only the frame when it opens another of the app's pages. Use the kit's platform bridge (`@sensolus/snt-agent-kit` 0.10.0 or later: this template pins an older kit in `frontend/package.json`, so raise the pin first):
+**Navigating from inside the platform.** In the platform the app runs in a frame (its menu entries, its asset tabs), so a link must not route the frame to a platform page, nor change only the frame when it opens another of the app's pages. Use the kit's platform bridge:
 - `navigateToAgentPage(path, { entry? })` opens another page of this app inside the platform, at a platform URL that survives a reload, a bookmark and Back. `path` starts with one `/`, has no `#`, `..`, backslash or whitespace, at most 512 characters; `entry` is the `menu.entries` id to highlight (default: the entry whose path `path` starts with). Only the app's own pages.
 - `navigateToDevice(serial, { view?, tab? })` opens the platform's asset page; `tab: agentAssetTabId(<agent name in the platform>, <assetTabs id>)` opens it on one of this app's asset tabs. Also `navigateToGeozone(id, { tab? })`, `navigateToOrganisation(id)`, `reloadPlatform()`.
 - Make a link work in both places: `isEmbedded() ? navigateToAgentPage(path) : navigate(path)`, with a real `href` for middle-click. Each call returns a Promise that rejects with a `code` (`invalid_payload`, `not_found`, `unsupported_target` on an older platform, `not_embedded`, `timeout`). Never copy a bridge client into the app. The reference: "Platform bridge" in the kit's README.
@@ -175,6 +175,7 @@ import { SntButton, SntInput, SntBadge, SntTable } from '@sensolus/snt-agent-kit
 | `SntToolbar` | Horizontal toolbar for grouping actions |
 | `SntButtonGroup` | Segmented control for exclusive selection |
 | `SntColors` | JavaScript color constants |
+| `SntMap` | Map with layer children (`SntDeviceLayer`, `SntGeozoneLayer`, `SntSiteMapLayer`, `SntMarkerClusterLayer`), drawing the platform's pins. `show3dToggle` adds the platform's 3D view. The API's device has no asset-type colour: give it with `SntDeviceLayer`'s `getPinLook` (a key of `SNT_PIN_COLORS`). |
 
 ### Color Palette (CSS Variables)
 

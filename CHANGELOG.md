@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.1
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.4
+
+- **New apps start on kit 0.11.0** (0.8.3 still pinned 0.8.3): the platform bridge, the 3D view and the platform's pins. The template's `CLAUDE.md` no longer tells the agent to raise the pin first, and lists `SntMap` with its 3D view and `getPinLook`.
+
 ## 0.11.0
 
 ### `@sensolus/snt-agent-kit`
