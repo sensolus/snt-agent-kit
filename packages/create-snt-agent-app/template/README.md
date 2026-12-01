@@ -262,7 +262,7 @@ import {
 | **SntSummaryStat** | Summary statistic display |
 | **SntHistogram** | Microchart histogram |
 | **SntCheckboxList** | Multi-select checkbox list |
-| **SntDateRangePicker** | Date range picker with presets |
+| **SntDateRangePicker** | The platform's time selector: mode buttons, "..." presets menu, ‹ date › with back-to-today |
 | **SntColors** | JavaScript color constants |
 
 ---

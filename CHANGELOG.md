@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.1
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.6
+
+- **New apps start on kit 0.12.0**: `SntDateRangePicker` is the platform's time selector (Last 7 days before Week, the `...` presets menu, back-to-today, two-calendar custom range). The template's `CLAUDE.md` lists the picker with its options.
+
 ## 0.12.0
 
 ### `@sensolus/snt-agent-kit`

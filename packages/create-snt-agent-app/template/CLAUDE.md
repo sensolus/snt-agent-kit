@@ -175,6 +175,7 @@ import { SntButton, SntInput, SntBadge, SntTable } from '@sensolus/snt-agent-kit
 | `SntToolbar` | Horizontal toolbar for grouping actions |
 | `SntButtonGroup` | Segmented control for exclusive selection |
 | `SntColors` | JavaScript color constants |
+| `SntDateRangePicker` | The platform's time selector: Day \| Last 7 days \| Week \| Month \| `...` (presets + Custom range), ‹ date › and back-to-today. Start with the defaults; `modes` adds `year` / `hour` or preset buttons, `presets` sets the `...` menu, `enableTime` adds times. Value `{ viewMode, start, end }`; initial state from `getDefaultDateRange('week')`. |
 | `SntMap` | Map with layer children (`SntDeviceLayer`, `SntGeozoneLayer`, `SntSiteMapLayer`, `SntMarkerClusterLayer`), drawing the platform's pins. `show3dToggle` adds the platform's 3D view. The API's device has no asset-type colour: give it with `SntDeviceLayer`'s `getPinLook` (a key of `SNT_PIN_COLORS`). |
 
 ### Color Palette (CSS Variables)
