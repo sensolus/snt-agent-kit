@@ -442,25 +442,67 @@ flows them inline.
 
 ### `SntDateRangePicker`
 
-Date range picker with `day / week / month / custom` modes, presets, and
-locale-aware calendar. Value is `{ viewMode, start, end }` (Dates).
+The platform's time selector (since 0.12.0 it matches the platform's
+`DateRangeWidget`). Value is `{ viewMode, start, end }` (Dates), `viewMode`
+one of `day | week | month | year | hour | custom`.
 
-Since 0.7.1 modes and presets are merged into a **single `modes` prop** —
-mix mode names and `DATE_RANGE_PRESETS` names (`last_7d`, `this_month`,
-`last_12_months`, …) freely. Custom is always pushed to the end.
+Layout: **mode buttons, then `‹ date ›` and a back-to-today button**.
+
+- **Last 7 days** is added right before **Week** wherever Week is shown:
+  today and the 6 days before. The arrows step to the 7 days before/after.
+- **`...`** (the `custom` mode, always last) opens a menu: the presets
+  (`presets`, default Today, Yesterday, Last 7/30/90 days, This month,
+  Last month, minus those that already have a button), then **Custom range**:
+  two calendars with Apply / Cancel.
+- A range that covers exactly one calendar day, month or year — Today,
+  Yesterday, Last month, or picked by hand — switches to Day / Month / Year
+  when that button is shown, so the arrows step by that period.
+- Switching mode from a range that holds today lands on the period that
+  holds today (Week → Day gives today, not Monday).
+- Back-to-today (⟲) goes to the period that holds now. A custom range keeps
+  its length and ends today. The button is disabled while today is on screen.
+- The arrows are disabled past `minDate` / `maxDate` (default: end of today).
+
+| Prop | Default | |
+|---|---|---|
+| `modes` | `['day', 'week', 'month', 'custom']` | Buttons, in order: `day`, `week`, `month`, `year`, `hour`, `custom`, any `DATE_RANGE_PRESETS` key or `customPresets` key. `[]` hides the group. |
+| `presets` | `DEFAULT_MENU_PRESETS` | Presets of the `...` menu. `[]` leaves only Custom range. |
+| `customPresets` | — | `{ key: { label, getRange: (now) => ({ start, end }) } }`, usable in `modes` and `presets`. |
+| `enableTime` | `false` | Custom ranges carry a time of day: time inputs under the calendars, times in the label; a range under a day steps by its own length. Pairs with `last_15m` … `last_24h`. |
+| `minDate` / `maxDate` | — / end of today | Clamp navigation and calendar picks (`maxDate={null}` for none). Presets are not clamped. |
+| `weekStart` | locale | `'MONDAY'` / `'SUNDAY'`, or `0..6` (0 = Sunday). |
+| `disabled` | `false` | Hides the mode buttons, disables the navigation. |
+| `hideNav` / `navigable` | `false` / `true` | Hide the `‹ date ›` block / show it as a static label. |
+| `direction` | `'horizontal'` | `'vertical'` stacks the nav above wrapping chips, for sidebars. |
 
 Use `getPresetRange(name)` to compute a range without mounting the picker,
-`getDefaultDateRange(key)` for initial state.
+`getDefaultDateRange(key)` for initial state. "Last N days" presets cover
+whole days: today and the N-1 days before.
 
 ![SntDateRangePicker](docs/screenshots/date-range-picker.png)
 
 ```jsx
 const [range, setRange] = useState(() => getDefaultDateRange('week'))
 
+// Day | Last 7 days | Week | Month | ...
+<SntDateRangePicker value={range} onChange={setRange} />
+
+// Year mode and a shorter "..." menu
+// (a preset can also be a button: modes={['last_30d', 'this_quarter', 'custom']})
 <SntDateRangePicker
   value={range}
   onChange={setRange}
-  modes={['last_48h', 'last_7d', 'last_30d', 'this_month', 'last_month', 'custom']}
+  modes={['day', 'week', 'month', 'year', 'custom']}
+  presets={['yesterday', 'last_month', 'last_year']}
+/>
+
+// Down to the minute
+<SntDateRangePicker
+  value={range}
+  onChange={setRange}
+  enableTime
+  modes={['hour', 'day', 'week', 'custom']}
+  presets={['last_15m', 'last_1h', 'last_24h', 'today', 'yesterday']}
 />
 ```
 

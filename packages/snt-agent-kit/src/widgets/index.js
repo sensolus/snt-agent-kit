@@ -41,6 +41,7 @@ export {
   getDefaultDateRange,
   getPresetRange,
   DATE_RANGE_PRESETS,
+  DEFAULT_MENU_PRESETS,
 } from './SntDateRangePicker'
 export {
   SntMap,

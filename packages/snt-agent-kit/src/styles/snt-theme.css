@@ -1342,23 +1342,26 @@ body.snt-theme {
 }
 
 /* ============================================================================
- * SntDateRangePicker — Sensolus platform style
+ * SntDateRangePicker — the platform's time selector (DateRangeWidget.tsx):
+ * [mode buttons] [‹ date › ⟲], "..." menu, calendars in Sensolus Blue
  * ============================================================================ */
 
 .snt-drp {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
+  max-width: 100%;
   font-family: var(--snt-font-family);
 }
 
-/* < [date display] > navigation block (single grouped control) */
+/* ‹ [date display] › ⟲ navigation block (single grouped control) */
 .snt-drp-nav {
   display: inline-flex;
   align-items: stretch;
   height: 35px;
+  max-width: 100%;
 }
 
 /* Static, non-navigable period label (navigable={false}) */
@@ -1386,34 +1389,45 @@ body.snt-theme {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
+  flex: none;
+  width: 40px;
   padding: 0;
-  color: var(--snt-grey-darker);
+}
+
+.snt-drp-arrow + .snt-drp-arrow {
+  border-left: none;
 }
 
 .snt-drp-arrow:first-child {
   border-radius: var(--snt-border-radius) 0 0 var(--snt-border-radius);
 }
 
-.snt-drp-display {
-  padding: 0 14px;
-  min-width: 220px;
-  text-align: center;
-  border-left: none;
-  border-right: none;
-  font-weight: 500;
-}
-
 .snt-drp-arrow:last-child {
   border-radius: 0 var(--snt-border-radius) var(--snt-border-radius) 0;
 }
 
-.snt-drp-arrow:hover:not(:disabled),
-.snt-drp-display:hover:not(:disabled) {
-  background: var(--snt-bg-zebra);
+.snt-drp-display {
+  padding: 0 14px;
+  width: 220px;
+  min-width: 0;
+  text-align: center;
+  border-left: none;
+  border-right: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Active state when calendar popover is open — blue outline around the display */
+.snt-drp-display.snt-drp-display-time {
+  width: 300px;
+}
+
+.snt-drp-arrow:hover:not(:disabled),
+.snt-drp-display:hover:not(:disabled) {
+  background: var(--snt-bg-lightgrey);
+}
+
+/* Active state when the calendar is open — blue outline around the display */
 .snt-drp-nav.open .snt-drp-display {
   border-color: var(--snt-ui-selected);
   border-left: 1px solid var(--snt-ui-selected);
@@ -1421,7 +1435,11 @@ body.snt-theme {
   box-shadow: inset 0 0 0 1px var(--snt-ui-selected);
 }
 
-.snt-drp-arrow:disabled,
+.snt-drp-arrow:disabled {
+  color: var(--snt-grey-light);
+  cursor: default;
+}
+
 .snt-drp-display:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -1434,14 +1452,16 @@ body.snt-theme {
   box-shadow: 0 0 0 3px var(--snt-blue-focus);
 }
 
-/* Mode button group (Day | Week | Month | Custom) */
+/* Mode button group (Day | Last 7 days | Week | Month | ...) — the
+   platform's greylight buttons: white, the chosen one grey and bold */
 .snt-drp-modes {
   display: inline-flex;
+  flex-wrap: wrap;
   height: 35px;
 }
 
 .snt-drp-mode {
-  background: var(--snt-bg-lightgrey);
+  background: var(--snt-white);
   border: 1px solid var(--snt-grey-light);
   color: var(--snt-blue-darkest);
   padding: 0 16px;
@@ -1450,6 +1470,7 @@ body.snt-theme {
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
   height: 35px;
+  white-space: nowrap;
 }
 
 .snt-drp-mode + .snt-drp-mode {
@@ -1468,13 +1489,18 @@ body.snt-theme {
   border-radius: var(--snt-border-radius);
 }
 
-.snt-drp-mode:hover:not(:disabled):not(.active) {
-  background: var(--snt-grey-lightest);
+.snt-drp-mode:hover:not(:disabled) {
+  background: var(--snt-bg-lightgrey);
 }
 
 .snt-drp-mode.active {
-  background: var(--snt-white);
+  background: var(--snt-bg-lightgrey);
   font-weight: 600;
+}
+
+.snt-drp-more {
+  padding: 0 14px;
+  letter-spacing: 0.05em;
 }
 
 .snt-drp-mode:disabled {
@@ -1486,6 +1512,25 @@ body.snt-theme {
   outline: none;
   z-index: 1;
   box-shadow: 0 0 0 3px var(--snt-blue-focus);
+}
+
+/* Phone width: the group may wrap; let it grow instead of clipping */
+@media (max-width: 600px) {
+  .snt-drp-modes {
+    height: auto;
+    width: 100%;
+  }
+  .snt-drp-modes .snt-drp-mode {
+    flex: 1 1 auto;
+  }
+  .snt-drp-display,
+  .snt-drp-display.snt-drp-display-time {
+    width: auto;
+    flex: 1;
+  }
+  .snt-drp-nav {
+    width: 100%;
+  }
 }
 
 /* Vertical layout — stack the nav above the mode group; mode buttons become
@@ -1501,9 +1546,10 @@ body.snt-theme {
   width: 100%;
 }
 
-.snt-drp-vertical .snt-drp-display {
+.snt-drp-vertical .snt-drp-display,
+.snt-drp-vertical .snt-drp-display.snt-drp-display-time {
   flex: 1;
-  min-width: 0;
+  width: auto;
 }
 
 .snt-drp-vertical .snt-drp-modes {
@@ -1525,18 +1571,62 @@ body.snt-theme {
   border-left: 1px solid var(--snt-grey-light);
 }
 
-/* Popover calendar (rendered via portal at document.body) */
+/* "..." menu: presets, divider, Custom range (rendered via portal) */
+.snt-drp-menu {
+  position: fixed;
+  z-index: 2000;
+  min-width: 180px;
+  padding: 4px 0;
+  background: var(--snt-white);
+  border: 1px solid var(--snt-grey-lighter);
+  border-radius: var(--snt-border-radius);
+  box-shadow: 0 6px 24px var(--snt-black-15);
+  font-family: var(--snt-font-family);
+}
+
+.snt-drp-menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 16px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  font-size: var(--snt-font-size-base);
+  color: var(--snt-blue-darkest);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.snt-drp-menu-item:hover,
+.snt-drp-menu-item:focus-visible {
+  outline: none;
+  background: var(--snt-bg-lightgrey);
+}
+
+.snt-drp-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--snt-grey-lighter);
+}
+
+/* Calendar popover (rendered via portal at document.body) */
 .snt-drp-popover {
   position: fixed;
   z-index: 2000;
   background: var(--snt-white);
-  border: 1px solid var(--snt-grey-lightest);
+  border: 1px solid var(--snt-grey-lighter);
   border-radius: var(--snt-border-radius);
   box-shadow: 0 6px 24px var(--snt-black-15);
   padding: 0;
   width: 280px;
   user-select: none;
   font-family: var(--snt-font-family);
+}
+
+.snt-drp-popover.snt-drp-popover-range {
+  width: auto;
+  max-width: calc(100vw - 16px);
 }
 
 .snt-drp-popover-tail {
@@ -1546,9 +1636,97 @@ body.snt-theme {
   width: 12px;
   height: 12px;
   background: var(--snt-bg-lightgrey);
-  border-top: 1px solid var(--snt-grey-lightest);
-  border-left: 1px solid var(--snt-grey-lightest);
+  border-top: 1px solid var(--snt-grey-lighter);
+  border-left: 1px solid var(--snt-grey-lighter);
   transform: rotate(45deg);
+}
+
+/* Custom range: two months side by side, stacked at phone width */
+.snt-drp-calendars {
+  display: flex;
+}
+
+.snt-drp-calendars .snt-drp-calendar {
+  width: 260px;
+}
+
+.snt-drp-calendars .snt-drp-calendar + .snt-drp-calendar {
+  border-left: 1px solid var(--snt-grey-lightest);
+}
+
+.snt-drp-calendars .snt-drp-calendar:first-child .snt-drp-popover-header {
+  border-top-left-radius: var(--snt-border-radius);
+}
+
+.snt-drp-calendars .snt-drp-calendar:last-child .snt-drp-popover-header {
+  border-top-right-radius: var(--snt-border-radius);
+}
+
+.snt-drp-calendars .snt-drp-popover-header {
+  border-radius: 0;
+}
+
+@media (max-width: 600px) {
+  .snt-drp-calendars {
+    flex-direction: column;
+  }
+  .snt-drp-calendars .snt-drp-calendar + .snt-drp-calendar {
+    border-left: none;
+    border-top: 1px solid var(--snt-grey-lightest);
+  }
+  .snt-drp-calendars .snt-drp-calendar:last-child .snt-drp-popover-header {
+    border-top-right-radius: 0;
+  }
+  .snt-drp-calendars .snt-drp-calendar:first-child .snt-drp-popover-header {
+    border-top-right-radius: var(--snt-border-radius);
+  }
+}
+
+.snt-drp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--snt-grey-lighter);
+}
+
+.snt-drp-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-right: auto;
+}
+
+.snt-drp-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--snt-font-size-sm);
+  color: var(--snt-grey);
+}
+
+.snt-drp-time input {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--snt-grey-light);
+  border-radius: var(--snt-border-radius);
+  font-family: inherit;
+  font-size: var(--snt-font-size-base);
+  color: var(--snt-black);
+  background: var(--snt-white);
+}
+
+.snt-drp-time input:focus-visible {
+  outline: none;
+  border-color: var(--snt-blue);
+  box-shadow: 0 0 0 3px var(--snt-blue-focus);
+}
+
+.snt-drp-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .snt-drp-popover-header {
@@ -1578,7 +1756,7 @@ body.snt-theme {
   padding: 0;
   background: transparent;
   border: none;
-  color: var(--snt-grey-darker);
+  color: var(--snt-blue-darkest);
   cursor: pointer;
   border-radius: var(--snt-border-radius);
 }
@@ -1617,7 +1795,7 @@ body.snt-theme {
   border: none;
   font-family: inherit;
   font-size: 13px;
-  color: var(--snt-blue-darkest);
+  color: var(--snt-black);
   cursor: pointer;
   padding: 0;
   height: 30px;
@@ -1630,7 +1808,8 @@ body.snt-theme {
 }
 
 .snt-drp-day:hover:not(:disabled):not(.in-range) {
-  background: var(--snt-bg-lightblue);
+  background: var(--snt-bg-lightgrey);
+  border-radius: var(--snt-border-radius);
 }
 
 .snt-drp-day.out-of-month {
@@ -1638,19 +1817,32 @@ body.snt-theme {
 }
 
 .snt-drp-day.today {
-  outline: 1px solid var(--snt-grey-lighter);
-  outline-offset: -3px;
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
+/* Days within the range: Sensolus Blue Lightest; its first and last day
+   (or the single chosen day) Sensolus Blue — the platform's picker colors */
 .snt-drp-day.in-range {
-  background: var(--snt-blue-darkest);
+  background: var(--snt-blue-lightest);
+  color: var(--snt-black);
+}
+
+.snt-drp-day.range-start,
+.snt-drp-day.range-end {
+  background: var(--snt-blue);
   color: var(--snt-white);
   font-weight: 600;
 }
 
 .snt-drp-day.in-range.out-of-month {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--snt-grey);
+}
+
+.snt-drp-day.range-start.out-of-month,
+.snt-drp-day.range-end.out-of-month {
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .snt-drp-day.range-start {
@@ -1668,11 +1860,11 @@ body.snt-theme {
 }
 
 .snt-drp-day:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  color: var(--snt-grey-light);
+  cursor: default;
 }
 
-/* Month grid (Month-mode picker) */
+/* Month / year grid (Month- and Year-mode picker) */
 .snt-drp-months {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1685,24 +1877,29 @@ body.snt-theme {
   border: 1px solid transparent;
   font-family: inherit;
   font-size: 13px;
-  color: var(--snt-blue-darkest);
+  color: var(--snt-black);
   padding: 10px 6px;
   cursor: pointer;
   border-radius: var(--snt-border-radius);
   text-transform: capitalize;
 }
 
-.snt-drp-month-cell:hover:not(.active) {
-  background: var(--snt-bg-lightblue);
+.snt-drp-month-cell:hover:not(.active):not(:disabled) {
+  background: var(--snt-bg-lightgrey);
 }
 
 .snt-drp-month-cell.active {
-  background: var(--snt-blue-darkest);
+  background: var(--snt-blue);
   color: var(--snt-white);
   font-weight: 600;
 }
 
-/* Today link footer */
+.snt-drp-month-cell:disabled {
+  color: var(--snt-grey-light);
+  cursor: default;
+}
+
+/* Today link footer (single calendar) */
 .snt-drp-today {
   display: block;
   width: 100%;

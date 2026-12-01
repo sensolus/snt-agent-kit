@@ -350,6 +350,8 @@ export function WidgetShowcase() {
   const [dateRange, setDateRange] = useState(() => getDefaultDateRange('week'))
   const [presetRange, setPresetRange] = useState(() => ({ viewMode: 'custom', ...getPresetRange('last_7d') }))
   const [verticalRange, setVerticalRange] = useState(() => ({ viewMode: 'custom', ...getPresetRange('last_30d') }))
+  const [yearRange, setYearRange] = useState(() => getDefaultDateRange('month'))
+  const [timeRange, setTimeRange] = useState(() => ({ viewMode: 'custom', ...getPresetRange('last_24h') }))
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialogLeftAlignOpen, setDialogLeftAlignOpen] = useState(false)
   const [dialogTableOpen, setDialogTableOpen] = useState(false)
@@ -776,30 +778,46 @@ export function WidgetShowcase() {
       {/* ------------------------------------------------------------------ */}
       <Section
         title="SntDateRangePicker"
-        description="Range selection with day / week / month / custom modes. Value is { viewMode, start, end } as JS Dates. Changed in 0.7.1: presets and modes are now merged into a single modes prop — pass any mix of mode names (day/week/month/custom) and DATE_RANGE_PRESETS names (last_7d, this_month, …) and they all render as toggle buttons in one row. Custom is always pushed to the end. Use getPresetRange(name) if you need to compute a range outside the picker."
+        description="The platform's time selector. Mode buttons first, then ‹ date › and the back-to-today button; 'Last 7 days' sits before Week; '...' holds the presets (minus those with a button) and 'Custom range' (two calendars, Apply / Cancel). A range that covers exactly one day, month or year — Today, Last month, or picked by hand — switches to that mode when its button is shown. Value is { viewMode, start, end } as JS Dates."
       >
-        <Example label={`Plain modes only: ${dateRange.start.toDateString()} → ${dateRange.end.toDateString()} (${dateRange.viewMode})`}>
+        <Example label={`Default modes — Day | Last 7 days | Week | Month | ...: ${dateRange.start.toLocaleString()} → ${dateRange.end.toLocaleString()} (${dateRange.viewMode})`}>
           <SntDateRangePicker
             value={dateRange}
             onChange={setDateRange}
-            modes={['day', 'week', 'month', 'custom']}
           />
         </Example>
-        <Example label={`New in 0.7.1 — presets mixed into the modes row: ${presetRange.start.toDateString()} → ${presetRange.end.toDateString()}`}>
+        <Example label={`With Year, and a shorter "..." menu (presets={['yesterday', 'last_month', 'last_year']}): ${yearRange.start.toDateString()} → ${yearRange.end.toDateString()} (${yearRange.viewMode})`}>
+          <SntDateRangePicker
+            value={yearRange}
+            onChange={setYearRange}
+            modes={['day', 'week', 'month', 'year', 'custom']}
+            presets={['yesterday', 'last_month', 'last_year']}
+          />
+        </Example>
+        <Example label={`enableTime + hour presets in the menu: ${timeRange.start.toLocaleString()} → ${timeRange.end.toLocaleString()} (${timeRange.viewMode})`}>
+          <SntDateRangePicker
+            value={timeRange}
+            onChange={setTimeRange}
+            enableTime
+            modes={['hour', 'day', 'week', 'custom']}
+            presets={['last_15m', 'last_1h', 'last_6h', 'last_24h', 'today', 'yesterday', 'last_30d']}
+          />
+        </Example>
+        <Example label={`Presets as buttons: ${presetRange.start.toDateString()} → ${presetRange.end.toDateString()} (${presetRange.viewMode})`}>
           <SntDateRangePicker
             value={presetRange}
             onChange={setPresetRange}
             modes={['last_48h', 'last_7d', 'last_30d', 'this_week', 'this_month', 'last_month', 'custom']}
           />
         </Example>
-        <Example label="All presets exposed by DATE_RANGE_PRESETS — drop any subset into modes={[...]}">
+        <Example label="All presets exposed by DATE_RANGE_PRESETS — use any of them in modes={[...]} (buttons) or presets={[...]} (the ... menu)">
           <div className="showcase-row" style={{ flexWrap: 'wrap', gap: 6 }}>
             {DATE_RANGE_PRESETS.map((name) => (
               <SntBadge key={name} text={name} variant="info" />
             ))}
           </div>
         </Example>
-        <Example label={`New in 0.7.4 — direction="vertical" + navigable={false} for a sidebar column of filters: ${verticalRange.start.toDateString()} → ${verticalRange.end.toDateString()}`}>
+        <Example label={`direction="vertical" + navigable={false} for a sidebar column of filters: ${verticalRange.start.toDateString()} → ${verticalRange.end.toDateString()}`}>
           <div style={{ width: 260, padding: 16, border: '1px solid var(--snt-grey-light)', borderRadius: 'var(--snt-border-radius)', background: 'var(--snt-white)' }}>
             <div style={{ fontSize: 12, letterSpacing: '0.04em', color: 'var(--snt-grey-darker)', marginBottom: 6 }}>PERIOD:</div>
             <SntDateRangePicker

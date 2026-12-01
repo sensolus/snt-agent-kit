@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.12.0
+
+### `@sensolus/snt-agent-kit`
+
+- **`SntDateRangePicker` is the platform's new time selector** (STIC-16774 on the platform), in behaviour and options:
+  - **Mode buttons first**, then `‹ date ›` with a **back-to-today** button glued to `›`. Back-to-today goes to the period that holds now; a custom range keeps its length and ends today. It is disabled while today is on screen.
+  - **Last 7 days** sits right before **Week** wherever Week is shown: today and the 6 days before. The arrows step to the 7 days before/after; back-to-today lights the button again.
+  - **`custom` is a `...` menu**: the presets (new `presets` prop, default Today, Yesterday, Last 7/30/90 days, This month, Last month, `DEFAULT_MENU_PRESETS`), minus those that already have a button, then **Custom range**: two calendars with Apply / Cancel, in Sensolus Blue.
+  - A range that covers exactly one calendar day, month or year (Today, Yesterday, Last month, a range picked by hand) switches to **Day / Month / Year** when that button is shown.
+  - Switching mode from a range that holds today lands on the period holding today (Week → Day gives today, not Monday).
+  - The arrows are disabled past `minDate` / `maxDate`.
+  - New `year` and `hour` modes (opt-in through `modes`), and `enableTime`: custom ranges with a time of day, time inputs under the calendars, and presets `last_5m`, `last_15m`, `last_30m`, `last_1h`, `last_3h`, `last_6h`, `last_12h`, `last_24h`. `weekStart` also takes `0..6` (0 = Sunday), like the platform.
+- **Compatible**: the value shape, `modes`, `customPresets`, `direction`, `navigable`, `hideNav`, `getPresetRange`, `getDefaultDateRange` and `DATE_RANGE_PRESETS` keep working unchanged. Apps that pass none of the new props still see the following changes:
+  - With Week in `modes`, a **Last 7 days** button appears before it. The Custom button reads `...` and opens the menu, and a custom range applies with **Apply**, no longer on the second click.
+  - **"Last N days" presets cover whole days**: today and the N-1 days before (`last_7d` was now − 7 × 24h … now). `last_48h` stays rolling.
+  - `disabled` hides the mode buttons, like the platform.
+  - **Today** under the calendar picks today in the current mode instead of switching to Day.
+- Fixes:
+  - The arrows stepped a custom range one day too far (a 7-day range moved 8 days).
+  - The label was formatted in the user's timezone while the days are browser-local, so it could read a day off ("25 Nov – 2 Dec" for the last 7 days).
+  - Out-of-range months and years are disabled in the Month and Year grids.
+
+### `@sensolus/create-snt-agent-app` 0.8.5
+
+- Version bump only (publish parity).
+
 ## 0.11.1
 
 ### `@sensolus/snt-agent-kit`
