@@ -42,6 +42,7 @@ import {
   getPresetRange,
   useLayerToggle,
   useSntMap,
+  SNT_STREET_STYLES,
 } from '@sensolus/snt-agent-kit'
 
 // Map tile keys come from Vite env vars (VITE_MAPBOX_KEY / VITE_LOCATIONIQ_KEY).
@@ -163,13 +164,20 @@ const TAB_DEFS = [
   { key: 'three', label: 'Tab three' },
 ]
 
+// Each shows part of the pin: the asset type's colour (assetTypeColor, a
+// palette key — the API's device has none, an app adds it), moving, an alarm,
+// offline stripes, a network location, a decorator dot.
 const DEMO_DEVICES = [
-  { id: 'd1', name: 'Demo tracker A', lastLat: 50.8503, lastLng: 4.3517 },
-  { id: 'd2', name: 'Demo tracker B', lastLat: 51.2194, lastLng: 4.4025 },
-  { id: 'd3', name: 'Demo tracker C', lastLat: 51.0543, lastLng: 3.7174 },
-  { id: 'd4', name: 'Demo tracker D', lastLat: 50.6326, lastLng: 5.5797 },
-  { id: 'd5', name: 'Demo tracker E', lastLat: 51.2093, lastLng: 3.2247 },
+  { id: 'd1', name: 'Demo tracker A', lastLat: 50.8503, lastLng: 4.3517, assetTypeColor: 'GREEN', lastActivity: 'ON_THE_MOVE' },
+  { id: 'd2', name: 'Demo tracker B', lastLat: 51.2194, lastLng: 4.4025, assetTypeColor: 'VIOLET', highestSeverity: 'CRITICAL' },
+  { id: 'd3', name: 'Demo tracker C', lastLat: 51.0543, lastLng: 3.7174, assetTypeColor: 'CYAN', status: 'OFFLINE' },
+  { id: 'd4', name: 'Demo tracker D', lastLat: 50.6326, lastLng: 5.5797, lastLocationSource: 'network', decoratorColor: '#FFCC66' },
+  { id: 'd5', name: 'Demo tracker E', lastLat: 51.2093, lastLng: 3.2247, highestSeverity: 'WARNING', lastActivity: 'START' },
 ]
+
+// A state label above a pin (the platform shows the orientation / sensor state
+// there): getPinLook adds it. A stable function, not an inline one.
+const demoPinLook = (device) => (device.id === 'd2' ? { state: { text: 'Tilted', color: 'RED' } } : null)
 
 // Fixed sample geozones. Shape matches what the Sensolus API returns, so they
 // flow into SntGeozoneLayer without any adapter.
@@ -240,6 +248,75 @@ const HEAT_ICON = `data:image/svg+xml;utf8,${encodeURIComponent(
 // the Leaflet map + bundled L so you can add your own layers; useLayerToggle()
 // registers a chip in the bottom-left Layers control and returns the current
 // visibility — no local state or second effect needed.
+// A custom layer drawn in both views: a Leaflet polyline in 2D, a GL line on
+// useSntMap().glMap in 3D (the Leaflet map stays mounted underneath).
+const ROUTE = DEMO_DEVICES.map((d) => [d.lastLat, d.lastLng])
+function DemoRouteLayer() {
+  const { map, L, glMap } = useSntMap()
+  const visible = useLayerToggle({ id: 'route', label: 'Route' })
+
+  useEffect(() => {
+    if (!map || !visible) return
+    const line = L.polyline(ROUTE, { color: SntColors.blue, weight: 3, dashArray: '6 6' }).addTo(map)
+    return () => { map.removeLayer(line) }
+  }, [map, L, visible])
+
+  useEffect(() => {
+    if (!glMap || !visible) return
+    glMap.addSource('demo-route', {
+      type: 'geojson',
+      data: { type: 'Feature', geometry: { type: 'LineString', coordinates: ROUTE.map(([lat, lng]) => [lng, lat]) } },
+    })
+    glMap.addLayer({
+      id: 'demo-route',
+      type: 'line',
+      source: 'demo-route',
+      paint: { 'line-color': SntColors.blue, 'line-width': 3, 'line-dasharray': [2, 2] },
+    })
+    return () => {
+      if (glMap.getLayer('demo-route')) glMap.removeLayer('demo-route')
+      if (glMap.getSource('demo-route')) glMap.removeSource('demo-route')
+    }
+  }, [glMap, visible])
+
+  return null
+}
+
+// 3D view demo: the mode button (bottom-right) plus a street-style picker —
+// switching styles in 3D rebuilds the GL view and keeps the camera.
+function Demo3dMap({ mapboxKey, locationiqKey }) {
+  const [streetStyle, setStreetStyle] = useState('default')
+  return (
+    <>
+      <SntButtonGroup
+        options={SNT_STREET_STYLES.map((s) => ({ value: s.key, label: s.label }))}
+        value={streetStyle}
+        onChange={setStreetStyle}
+      />
+      <div style={{ height: 8 }} />
+      <SntMap
+        mapboxKey={mapboxKey}
+        locationiqKey={locationiqKey}
+        streetStyle={streetStyle}
+        height="420px"
+        center={[50.85, 4.35]}
+        zoom={6}
+        show3dToggle
+        onZoomToAll={(map) => {
+          map.fitBounds(
+            DEMO_DEVICES.map((d) => [d.lastLat, d.lastLng]),
+            { padding: [40, 40] }
+          )
+        }}
+      >
+        <SntGeozoneLayer geozones={DEMO_GEOZONES} fitBounds={false} />
+        <SntDeviceLayer devices={DEMO_DEVICES} fitBounds={false} getPinLook={demoPinLook} />
+        <DemoRouteLayer />
+      </SntMap>
+    </>
+  )
+}
+
 function DemoHeatLayer({ points }) {
   const { map, L } = useSntMap()
   const visible = useLayerToggle({ id: 'heatmap', label: 'Heatmap', icon: HEAT_ICON })
@@ -1237,6 +1314,10 @@ export function WidgetShowcase() {
             <SntGeozoneLayer geozones={DEMO_GEOZONES} fitBounds={false} />
             <SntDeviceLayer devices={DEMO_DEVICES} fitBounds={false} />
           </SntMap>
+        </Example>
+
+        <Example label="3D view — show3dToggle adds a 3D button (bottom-right): a tilted Mapbox GL camera with extruded buildings, the same layers, one camera shared with 2D. Right-drag (or Ctrl+drag) rotates and tilts">
+          <Demo3dMap mapboxKey={config.mapboxKey} locationiqKey={config.locationiqKey} />
         </Example>
 
         <Example label="Site maps — SntSiteMapLayer pins floor plans by their four corners; toggle them with the Site maps chip (bottom-left). Live data via the dev proxy (SENSOLUS_API_KEY in .env)">

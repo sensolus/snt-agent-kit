@@ -2266,3 +2266,277 @@ body.snt-theme {
 .leaflet-tooltip.snt-device-label::before {
   display: none;
 }
+
+/* ============================================================================
+ * SntMap - the Sensolus map pin (assetPin.js)
+ * Ported from the platform's sass/asset-pin.scss (STIC-16128); keep in step.
+ * 44 x 52 px, the point at (22, 40) is the location. Filled with the asset
+ * type's colour, white outline and soft shadow, the white glyph; alarm top
+ * left, moving top right, the decorator colour as a dot bottom left, the name
+ * in a white label under the point. A pin given a state shows it as a label
+ * above the pin, with the alarm and moving badges on the label's corners.
+ * ============================================================================ */
+
+.snt-asset-type-glyph-white {
+  filter: brightness(0) invert(1);
+}
+
+.asset-pin {
+  overflow: visible;
+}
+
+.asset-pin__pin {
+  position: relative;
+  width: 44px;
+  height: 52px;
+  transition: transform 120ms ease-out;
+  /* hover and selected grow from the point, so it stays on the location */
+  transform-origin: 22px 40px;
+}
+
+/* Leaflet lifts every SVG in its panes out of the flow: the pin's own SVGs
+ * stay where they are, under the glyph and the badges */
+.leaflet-map-pane .asset-pin__body,
+.asset-pin__body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45));
+}
+
+.asset-pin__ring {
+  display: none;
+}
+
+.asset-pin__glyph {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  top: 11px;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* the glyph in the pin's colour on an inverted (white) pin */
+.asset-pin__glyph--tint {
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* the decorator colour: a dot with a white border, bottom left */
+.asset-pin__decorator {
+  position: absolute;
+  z-index: 3;
+  left: 3px;
+  top: 25px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--snt-white);
+  border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3);
+}
+
+/* status dots: alarm top left, moving top right */
+.asset-pin__badge {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--snt-white);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.leaflet-map-pane .asset-pin__badge svg,
+.asset-pin__badge svg {
+  position: static;
+  width: 8px;
+  height: 8px;
+}
+
+.asset-pin__badge--alert {
+  left: 2px;
+}
+
+.asset-pin__badge--moving {
+  left: 28px;
+  background-color: #39cb99;
+}
+
+/* the state: a label centred just above the pin, in the state's colour */
+.asset-pin__flag {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: -15px;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  height: 16px;
+  max-width: 104px;
+  padding: 0 6px;
+  border: 2px solid var(--snt-white);
+  border-radius: 5px;
+  box-sizing: border-box;
+  color: var(--snt-white);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.asset-pin__flag.has-alert {
+  padding-left: 10px;
+}
+
+.asset-pin__flag.has-moving {
+  padding-right: 10px;
+}
+
+.asset-pin__flag .asset-pin__badge {
+  top: -7px;
+  width: 13px;
+  height: 13px;
+}
+
+.asset-pin__flag .asset-pin__badge--alert {
+  left: -9px;
+}
+
+.asset-pin__flag .asset-pin__badge--moving {
+  left: auto;
+  right: -9px;
+}
+
+.asset-pin__flag-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 12px;
+}
+
+/* a pin with a state: the label shows and the badges move onto it */
+.asset-pin--flagged .asset-pin__flag {
+  display: flex;
+}
+
+.asset-pin--flagged .asset-pin__pin > .asset-pin__badge {
+  display: none;
+}
+
+/* the name: a white label just under the point */
+.asset-pin__name {
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  transform: translateX(-50%);
+  max-width: 132px;
+  padding: 1px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #212851;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--snt-white);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.asset-pin.is-hover .asset-pin__pin {
+  transform: scale(1.08);
+}
+
+.asset-pin.selected .asset-pin__pin {
+  transform: scale(1.15);
+}
+
+.asset-pin.selected .asset-pin__ring {
+  display: inline;
+}
+
+.asset-pin.selected .asset-pin__flag {
+  top: -19px;
+}
+
+.asset-pin.selected .asset-pin__name {
+  top: 50px;
+}
+
+/* names that overlap another pin's name are hidden (declutterPinNames); a
+ * hovered or selected pin shows its own */
+.asset-pin.is-name-hidden .asset-pin__name {
+  visibility: hidden;
+}
+
+.asset-pin.is-name-hidden.is-hover .asset-pin__name,
+.asset-pin.is-name-hidden.selected .asset-pin__name {
+  visibility: visible;
+}
+
+/* a geozone's name on the zone, from zoom 16 on in place of its pin; the
+ * zone's border colour as background, set on the label */
+.geozone-name-badge {
+  pointer-events: none;
+}
+
+.geozone-name-badge__label {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: var(--snt-white);
+  font-family: sans-serif;
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 3D view: every GL marker shares one container — zones under assets, popups
+ * and tooltips above both (in 2D the Leaflet panes do this) */
+.snt-map-3d .mapboxgl-marker.asset-pin,
+.snt-map-3d .mapboxgl-marker.cluster-svg-icon {
+  z-index: 2;
+}
+
+.snt-map-3d .mapboxgl-marker.asset-pin--zone,
+.snt-map-3d .mapboxgl-marker.cluster-svg-geozone,
+.snt-map-3d .mapboxgl-marker.geozone-name-badge {
+  z-index: 1;
+}
+
+.snt-map-3d .mapboxgl-popup,
+.snt-map-3d .leaflet-tooltip {
+  z-index: 3;
+}
+
+/* ============================================================================
+ * SntMap - 2D/3D mode button
+ * A Leaflet bar button carrying a short text label ("3D" / "2D") instead of
+ * an icon — the platform's mode toggle.
+ * ============================================================================ */
+
+.leaflet-bar.snt-map-mode-toggle a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 12px;
+  color: var(--snt-color-text-primary);
+}

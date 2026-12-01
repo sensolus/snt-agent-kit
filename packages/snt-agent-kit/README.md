@@ -763,6 +763,94 @@ tints: motorways in brand yellow, everything else muted), `'colorful'`,
 `SNT_STREET_STYLES` and `sntStreetStyleThumbnailUrl(key, mapboxKey)` to
 build a style picker.
 
+**Pins** — the platform's asset map pins (ported from its `AssetPinIcon`;
+keep the two in sync). `SntDeviceLayer` draws each device as a rounded pin
+in its asset type's colour with a white outline and the glyph in white;
+the alarm badge top left, moving top right, the decorator colour as a dot
+bottom left, the name in a white label under the point. Offline keeps the
+colour with grey stripes; a network location gets a light blue ellipse
+under the point; hover grows the pin. Names that would overlap hide until
+zooming in pulls them apart. Clusters show the count on a dark disc with
+the moving share as a green ring and the highest alarm as a badge.
+`SntGeozoneLayer` puts each zone's pin (a white shield, green border and
+glyph) on its centre, clustered in green hexagons; a click frames the
+zone, and from zoom 16 on the zones show their names instead
+(`showPins={false}` turns them off).
+
+What a device's pin shows is read from the Sensolus API's device:
+`status` (offline), `lastActivity` (moving), `lastLocationSource`
+(network), `decoratorColor`, `highestSeverity` (alarm). The API's device
+carries no asset-type colour or plain glyph: add them per device with
+`getPinLook`:
+
+```jsx
+// stable reference: define it outside the component, or useCallback
+const pinLook = (device) => ({
+  color: colorOfAssetType[device.assetType?.at(-1)?.id],  // a key of SNT_PIN_COLORS
+  iconUrl: glyphUrl(device),        // a plain glyph; a same-origin marker SVG has its glyph cut out
+  state: device.orientationState && { text: device.orientationState.currentOrientationLabel, color: 'GREEN' },
+})
+
+<SntDeviceLayer devices={devices} getPinLook={pinLook} />
+```
+
+`assetPinIcon(options)`, `devicePinOptions(device)`, `assetClusterIcon`,
+`geozonePinIcon` and `infraPinIcon` build the same markers for a custom
+layer (`SntMarkerClusterLayer` takes them through `getMarkerIcon`,
+`getClusterIcon` and `getClusterSummary`).
+
+**3D view** — `show3dToggle` adds a **3D** button (bottom-right) that
+switches the map to the platform's 3D view: a pure Mapbox GL map with a
+camera that tilts with zoom, extruded buildings, and the globe with its
+atmosphere when zoomed out (ported from the platform's 3D asset map; keep
+the two in sync). Right-drag or Ctrl+drag rotates and tilts. The button
+reads **2D** while in 3D. It needs `mapboxKey` and WebGL2; without either
+it is not shown.
+
+- The 3D view lies over the Leaflet map, under its controls, and the two
+  share one camera: the zoom buttons, current location, zoom-to-all, the
+  geocoder and every layer's `fitBounds` move the 3D view, and going back
+  to 2D lands where you were. The scale bar is hidden in 3D (it would be
+  wrong under a tilted camera).
+- The built-in layers draw themselves in 3D with the same icons, popups,
+  labels and colours: `SntDeviceLayer`, `SntMarkerClusterLayer` (clustered
+  by GL, no spiderfy), `SntGeozoneLayer` (with its hover tooltip) and
+  `SntSiteMapLayer`. The Layers chip and the Street/Satellite switch work
+  in both views.
+- Site maps in 3D: GL loads the plan image with CORS, so a plan only shows
+  in 3D when its URL is on the app's own origin (e.g. through its backend)
+  or its server allows the app's origin.
+- `defaultMode="3d"` opens in 3D. `mode` + `onModeChange(mode)` control it
+  from the app.
+
+```jsx
+<SntMap mapboxKey={config.mapboxKey} show3dToggle onModeChange={setMode}>
+  <SntGeozoneLayer geozones={geozones} />
+  <SntDeviceLayer devices={devices} />
+</SntMap>
+```
+
+A **custom layer** shows in 3D by drawing on `useSntMap().glMap` (the
+`mapboxgl.Map`, style loaded; `null` in 2D) in its own effect, next to its
+Leaflet one. The Leaflet map stays mounted under the 3D view, so the
+Leaflet effect needs no change:
+
+```jsx
+const { map, glMap } = useSntMap()
+useEffect(() => {
+  if (!glMap) return
+  glMap.addSource('my-trail', { type: 'geojson', data: trail })
+  glMap.addLayer({ id: 'my-trail', type: 'line', source: 'my-trail' })
+  return () => {
+    if (glMap.getLayer('my-trail')) glMap.removeLayer('my-trail')
+    if (glMap.getSource('my-trail')) glMap.removeSource('my-trail')
+  }
+}, [glMap, trail])
+```
+
+The 3D view is rebuilt when `streetStyle` changes: `glMap` changes with
+it, and the effect above runs again on the new map.
+
 **Tile-provider keys are required props** — the kit ships no keys.
 `mapboxKey` covers both the vector street basemap and the satellite
 tiles; `locationiqKey` covers the geocoder and the raster street

@@ -9,28 +9,44 @@
  *   getPosition        - (item) => [lat, lng]
  *   getMarkerIcon      - (item) => L.Icon | L.DivIcon
  *   renderPopup        - (item) => string | ReactNode  (HTML string)
- *   getClusterIcon     - (count) => L.DivIcon (default: sensible bubble)
+ *   getClusterIcon     - (count, summary) => L.Icon (default: the Sensolus
+ *                        cluster — the count on a dark disc, its ring green
+ *                        for the moving share, the highest alarm as a badge)
+ *   getClusterSummary  - (item) => { moving?: boolean, alertSeverity? }: what an
+ *                        item adds to its cluster's ring and badge. The summary
+ *                        handed to getClusterIcon is { moving: <count>,
+ *                        alertSeverity: <highest> }.
  *   visible            - default true
  *   fitBounds          - default false
  *   spiderfyOnMaxZoom  - default true
  *   maxClusterRadius   - default 40
  *   renderTooltip      - (item) => string  (optional permanent label)
+ *
+ * In <SntMap>'s 3D view the same icons, popups and labels are drawn on the GL
+ * map, clustered by GL (no spiderfy there: members split up by zoom 18).
  */
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { useSntMap } from './SntMap'
-import mapGroupIcon from '../../assets/map/map-group.png'
+import { addGlPointLayer } from './gl3d'
+import { assetClusterIcon, severityOfRank, severityRank } from './assetPin'
 
-function defaultClusterIcon(count) {
-  let w = 30, h = 30
-  if (count >= 10 && count < 100) { w = 34; h = 34 }
-  else if (count >= 100 && count < 1000) { w = 40; h = 40 }
-  else if (count >= 1000) { w = 48; h = 48 }
+const defaultClusterIcon = (count, summary) => assetClusterIcon({ count, ...summary })
 
-  const html = `<img width="${w}" height="${h}" src="${mapGroupIcon}" />`
-    + `<div class="snt-cluster" style="line-height:${h}px;">${count}</div>`
-  return L.divIcon({ html, className: '', iconSize: L.point(w, h) })
+// The members' summary: how many move, the highest alarm.
+function summarize(items, getClusterSummary) {
+  let moving = 0
+  let rank = 0
+  for (const item of items) {
+    const s = getClusterSummary(item) || {}
+    if (s.moving) moving++
+    rank = Math.max(rank, severityRank(s.alertSeverity))
+  }
+  return { moving, alertSeverity: severityOfRank(rank) }
 }
+
+// One array, not a fresh default per render: it is an effect dependency.
+const DEFAULT_TOOLTIP_OFFSET = [0, -32]
 
 export function SntMarkerClusterLayer({
   items,
@@ -38,14 +54,15 @@ export function SntMarkerClusterLayer({
   getMarkerIcon,
   renderPopup,
   getClusterIcon,
+  getClusterSummary,
   visible = true,
   fitBounds = false,
   spiderfyOnMaxZoom = true,
   maxClusterRadius = 40,
   renderTooltip,
-  tooltipOffset = [0, -32],
+  tooltipOffset = DEFAULT_TOOLTIP_OFFSET,
 }) {
-  const { map } = useSntMap()
+  const { map, glMap } = useSntMap()
   const clusterRef = useRef(null)
 
   useEffect(() => {
@@ -64,8 +81,11 @@ export function SntMarkerClusterLayer({
       showCoverageOnHover: false,
       maxClusterRadius,
       iconCreateFunction(clusterObj) {
-        const count = clusterObj.getAllChildMarkers().length
-        return (getClusterIcon || defaultClusterIcon)(count)
+        const members = clusterObj.getAllChildMarkers()
+        const summary = getClusterSummary
+          ? summarize(members.map(m => m.options.sntItem), getClusterSummary)
+          : undefined
+        return (getClusterIcon || defaultClusterIcon)(members.length, summary)
       },
     })
 
@@ -73,7 +93,7 @@ export function SntMarkerClusterLayer({
       const pos = getPosition(item)
       if (!pos || pos[0] == null || pos[1] == null) continue
 
-      const marker = L.marker(pos, { icon: getMarkerIcon(item) })
+      const marker = L.marker(pos, { icon: getMarkerIcon(item), sntItem: item })
       if (renderPopup) marker.bindPopup(renderPopup(item))
       if (renderTooltip) {
         marker.bindTooltip(renderTooltip(item), {
@@ -109,6 +129,35 @@ export function SntMarkerClusterLayer({
     getMarkerIcon,
     renderPopup,
     getClusterIcon,
+    getClusterSummary,
+    renderTooltip,
+    tooltipOffset,
+  ])
+
+  // 3D view: the same markers on the GL map.
+  useEffect(() => {
+    if (!glMap || !visible || !items?.length) return
+    return addGlPointLayer(glMap, {
+      items,
+      getPosition,
+      getMarkerIcon,
+      renderPopup,
+      renderTooltip,
+      tooltipOffset,
+      getClusterIcon: getClusterIcon || defaultClusterIcon,
+      getClusterSummary,
+      clusterRadius: maxClusterRadius,
+    })
+  }, [
+    glMap,
+    items,
+    visible,
+    maxClusterRadius,
+    getPosition,
+    getMarkerIcon,
+    renderPopup,
+    getClusterIcon,
+    getClusterSummary,
     renderTooltip,
     tooltipOffset,
   ])

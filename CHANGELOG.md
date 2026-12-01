@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0
+
+### `@sensolus/snt-agent-kit`
+
+- **`SntMap` has the platform's 3D view.** `show3dToggle` adds a **3D** button (bottom-right; it reads **2D** while in 3D) that switches to a pure Mapbox GL map, ported from the platform's 3D asset map: a camera that tilts with zoom, extruded buildings, the globe with its atmosphere when zoomed out. Right-drag or Ctrl+drag rotates and tilts. It needs `mapboxKey` and WebGL2; without either the button is not shown.
+  - The 3D view lies over the Leaflet map, under its controls, and the two share one camera: the zoom buttons, current location, zoom-to-all, the geocoder and every layer's `fitBounds` move the 3D view, and going back to 2D lands where you were.
+  - `SntDeviceLayer`, `SntMarkerClusterLayer`, `SntGeozoneLayer` and `SntSiteMapLayer` draw themselves in 3D with the same icons, popups, labels and colours. Site maps show in 3D only when their image URL is same-origin or CORS-enabled, as GL loads it with CORS.
+  - `defaultMode="3d"` opens in 3D; `mode` + `onModeChange` control the view from the app.
+  - `useSntMap()` also returns `mode` and `glMap` (the `mapboxgl.Map` in 3D, `null` in 2D), for custom layers that draw in 3D. The README shows how.
+- **The map draws the platform's pins** (STIC-16128 on the platform). `SntDeviceLayer` draws each device as the platform's asset pin: the asset type's colour, a white outline, the glyph in white, the alarm badge top left, moving top right, the decorator dot bottom left, the name in a label under the point, grey stripes when offline, a light blue ellipse for a network location; hover grows it. Names that overlap hide until zooming in separates them. Clusters show the count on a dark disc, the moving share as a green ring and the highest alarm as a badge.
+  - What a pin shows is read from the API's device (`status`, `lastActivity`, `lastLocationSource`, `decoratorColor`, `highestSeverity`). `getPinLook(device)` adds what the API's device lacks: the asset type's colour (a key of `SNT_PIN_COLORS`), a glyph URL, a state label above the pin.
+  - The pin carries the device's name, so the separate name label above the marker is gone; it stays for a custom `getMarkerIcon`. `createDeviceIcon` still builds the classic marker.
+  - `SntGeozoneLayer` adds each zone's pin (a white shield with the geozone green) on its centre, clustered in green hexagons; a click frames the zone, and from zoom 16 on the zones show their names instead. `showPins={false}` leaves them out.
+  - `SntMarkerClusterLayer`'s default cluster is the platform's; `getClusterSummary(item)` feeds its ring and badge, and `getClusterIcon` now also receives that summary.
+  - New exports: `assetPinIcon`, `devicePinOptions`, `assetClusterIcon`, `geozonePinIcon`, `infraPinIcon`, `SNT_PIN_COLORS`.
+  - All of it in the 3D view too.
+- `SntDeviceLayer` and `SntMarkerClusterLayer` no longer rebuild their markers (and re-run `fitBounds`) each time they render: their default label position and accessors are now stable references.
+
+### `@sensolus/create-snt-agent-app` 0.8.3
+
+- Version bump only (publish parity).
+
 ## 0.10.1
 
 ### `@sensolus/snt-agent-kit`

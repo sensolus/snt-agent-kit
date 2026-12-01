@@ -19,6 +19,10 @@
  *   label         - chip caption (default 'Site maps')
  *   fitBounds     - default false; map zooms to fit the site maps on first render
  *
+ * 3D view: the plans are drawn by <SntMap>'s GL map. GL loads the image with
+ * CORS, so a plan only shows in 3D when its URL is same-origin (e.g. through
+ * the app's backend) or its server allows the app's origin.
+ *
  * Image URLs: `image.downloadUrl` is relative to the platform host. The
  * generated app's /api/site-maps proxy rewrites it to an absolute URL; with a
  * custom backend, return absolute URLs (or proxy the download) yourself.
@@ -28,6 +32,7 @@ import L from 'leaflet'
 import { useSntMap } from './SntMap'
 import { useLayerToggle } from './useLayerToggle'
 import { useSntUi } from '../../SntUiProvider'
+import { addGlSiteMaps } from './gl3d'
 import siteMapsIcon from '../../assets/map/site-maps.svg'
 
 // Above the basemap (tilePane, 200), below geozones and markers (overlayPane, 400+).
@@ -172,7 +177,7 @@ export function SntSiteMapLayer({
   label = 'Site maps',
   fitBounds = false,
 }) {
-  const { map } = useSntMap()
+  const { map, glMap } = useSntMap()
   const { api } = useSntUi()
 
   const [fetchedSiteMaps, setFetchedSiteMaps] = useState([])
@@ -231,6 +236,24 @@ export function SntSiteMapLayer({
       if (map.hasLayer(group)) map.removeLayer(group)
     }
   }, [map, siteMaps, floor, layerVisible, fitBounds])
+
+  // 3D view: the same plans on the GL map.
+  useEffect(() => {
+    if (!glMap || !layerVisible || !siteMaps.length) return
+    const plans = []
+    for (const siteMap of siteMaps) {
+      if (!onFloor(siteMap, floor)) continue
+      const url = siteMapImageUrl(siteMap.image)
+      const corners = cornerLatLngs(siteMap.corners)
+      if (!url || !corners) continue
+      plans.push({
+        url,
+        corners: corners.map(c => [c.lng, c.lat]),
+        opacity: siteMap.opacity ?? 1,
+      })
+    }
+    return addGlSiteMaps(glMap, plans)
+  }, [glMap, siteMaps, floor, layerVisible])
 
   return null
 }

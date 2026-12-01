@@ -7,14 +7,29 @@
  *   visible       - initial visibility (default true); user can toggle via the chip
  *   showSelector  - default true; renders a toggle in the map's layer panel
  *   fitBounds     - default true; map zooms to fit geozones on first render
+ *   showPins      - default true; each zone's pin on its centre, as on the
+ *                   platform's maps: the shield, white with the geozone green
+ *                   as border and glyph, the name under it, clustered in green
+ *                   hexagons. A click frames the zone. From zoom 16 on the
+ *                   pins give way to the zones' names, in a badge in the
+ *                   zone's border colour. A zone's own glyph: `iconUrl`.
+ *
+ * Geozones with `hideOnMap` are not drawn. In <SntMap>'s 3D view the zones
+ * are drawn by the GL map, with the same colours, pins and hover tooltip.
  */
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { useSntMap } from './SntMap'
 import { useLayerToggle } from './useLayerToggle'
 import { useSntUi } from '../../SntUiProvider'
-import { escapeHtml, pointInPolygon } from './mapUtils'
+import { escapeHtml, pointInPolygon, zonePlaces } from './mapUtils'
+import { addGlGeozones } from './gl3d'
+import { NAME_BADGE_MIN_ZOOM, geozoneClusterIcon, geozoneNameLabel, geozonePinIcon } from './assetPin'
 import geozonesIcon from '../../assets/map/Geozones-icons.svg'
+
+// The zones' pins: above the zones, below the asset pins (markerPane, 600).
+const GEOZONE_PIN_PANE = 'sntGeozonePinPane'
+const GEOZONE_PIN_PANE_Z_INDEX = 590
 
 export function SntGeozoneLayer({
   geozones: geozonesProp,
@@ -22,8 +37,9 @@ export function SntGeozoneLayer({
   visible = true,
   showSelector = true,
   fitBounds = true,
+  showPins = true,
 }) {
-  const { map } = useSntMap()
+  const { map, glMap } = useSntMap()
   const { api } = useSntUi()
 
   const [fetchedGeozones, setFetchedGeozones] = useState([])
@@ -129,6 +145,73 @@ export function SntGeozoneLayer({
       if (groupRef.current === group) groupRef.current = null
     }
   }, [map, geozones, layerVisible, fitBounds])
+
+  // The zones' pins, below NAME_BADGE_MIN_ZOOM; from it on their name badges.
+  useEffect(() => {
+    if (!map || !layerVisible || !showPins || !geozones.length) return
+    if (!map.getPane(GEOZONE_PIN_PANE)) {
+      map.createPane(GEOZONE_PIN_PANE).style.zIndex = GEOZONE_PIN_PANE_Z_INDEX
+    }
+
+    const pins = L.markerClusterGroup({
+      clusterPane: GEOZONE_PIN_PANE,
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: false,
+      zoomToBoundsOnClick: true,
+      maxClusterRadius: 60,
+      iconCreateFunction: (cluster) => geozoneClusterIcon(cluster.getChildCount()),
+    })
+    const badges = []
+    for (const zone of zonePlaces(geozones)) {
+      const pin = L.marker(zone.center, {
+        icon: geozonePinIcon({ id: zone.id, name: zone.name, iconUrl: zone.iconUrl }),
+        pane: GEOZONE_PIN_PANE,
+        keyboard: false,
+      })
+      // a click shows the whole zone
+      pin.on('click', () => map.fitBounds(zone.bounds, { maxZoom: 19 }))
+      pins.addLayer(pin)
+      if (zone.name) {
+        badges.push(L.marker(zone.center, {
+          icon: L.divIcon({
+            className: 'geozone-name-badge',
+            html: geozoneNameLabel(zone.name, zone.color),
+            iconSize: null,
+            iconAnchor: [0, 0],
+          }),
+          interactive: false,
+          keyboard: false,
+          pane: GEOZONE_PIN_PANE,
+        }))
+      }
+    }
+
+    // Close in, the names of the zones in and around the view replace the pins.
+    const showPinsOrNames = () => {
+      const close = map.getZoom() >= NAME_BADGE_MIN_ZOOM
+      if (close) map.removeLayer(pins)
+      else if (!map.hasLayer(pins)) map.addLayer(pins)
+      const around = map.getBounds().pad(0.5)
+      for (const badge of badges) {
+        if (close && around.contains(badge.getLatLng())) map.addLayer(badge)
+        else map.removeLayer(badge)
+      }
+    }
+    showPinsOrNames()
+    map.on('zoomend moveend', showPinsOrNames)
+
+    return () => {
+      map.off('zoomend moveend', showPinsOrNames)
+      map.removeLayer(pins)
+      badges.forEach(badge => map.removeLayer(badge))
+    }
+  }, [map, geozones, layerVisible, showPins])
+
+  // 3D view: the same zones on the GL map.
+  useEffect(() => {
+    if (!glMap || !layerVisible || !geozones.length) return
+    return addGlGeozones(glMap, geozones, { pins: showPins })
+  }, [glMap, geozones, layerVisible, showPins])
 
   return null
 }

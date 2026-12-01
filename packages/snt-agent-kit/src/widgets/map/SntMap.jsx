@@ -37,7 +37,20 @@
  *   onZoomToAll(map)     - if provided, renders a "zoom to all" button that
  *                          invokes the callback (consumer decides what "all" is)
  *   onMapReady(map)      - escape hatch for imperative consumers
+ *   show3dToggle         - default false; adds a 3D/2D button (bottom-right)
+ *                          that switches to the 3D view. Needs `mapboxKey`
+ *                          and WebGL2; without either the button is hidden.
+ *   defaultMode          - '2d' (default) or '3d': the initial view
+ *   mode                 - '2d' | '3d': presence switches to controlled mode
+ *   onModeChange(mode)   - fires when the user switches between 2D and 3D
  *   children             - layer components calling useSntMap()
+ *
+ * 3D view (ported from the platform's 3D asset map, see gl3d.js): a pure
+ * Mapbox GL map — tilted camera, extruded buildings, globe — laid over the
+ * Leaflet map, under its controls. The two share one camera, so the zoom
+ * buttons, current location, zoom-to-all, the geocoder and every layer's
+ * fitBounds keep working. The built-in layers draw their GL counterpart;
+ * a custom layer opts in through useSntMap().glMap.
  * ============================================================================
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -49,6 +62,7 @@ import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { useSntUi } from '../../SntUiProvider'
+import { useKitTranslate } from '../../i18n/LocaleContext'
 import { makeGeocoderAdapter } from './mapUtils'
 import {
   MERCATOR_MAX_BOUNDS,
@@ -58,6 +72,14 @@ import {
   glSafeMinZoom,
   isWebGlSupported,
 } from './vectorBasemap'
+import { watchPinNames } from './assetPin'
+import {
+  createGl3dMap,
+  glToLeafletZoom,
+  leafletToGlZoom,
+  pitchForZoom,
+  setGlSatelliteVisible,
+} from './gl3d'
 
 import streetImg from '../../assets/map/street.png'
 import satelliteImg from '../../assets/map/line.png'
@@ -70,7 +92,12 @@ const SntMapContext = createContext(null)
  * Layer components access the Leaflet map via this hook.
  *
  * Returns:
- *   { map, L, registerLayerToggle }
+ *   { map, L, registerLayerToggle, mode, glMap }
+ *
+ * mode   - '2d' or '3d'
+ * glMap  - in 3D, the mapboxgl.Map the view is drawn with (style loaded);
+ *          null in 2D. Layers add their GL counterpart in an effect keyed on
+ *          it — the Leaflet map stays mounted underneath either way.
  *
  * registerLayerToggle({ id, label, icon, visible, onToggle }) -> unregister fn
  *   Adds an entry to the map's hover-expanded layer panel. Re-call with the
@@ -97,12 +124,18 @@ export function SntMap({
   showCurrentLocation = true,
   onZoomToAll,
   onMapReady,
+  show3dToggle = false,
+  defaultMode = '2d',
+  mode: controlledMode,
+  onModeChange,
   children,
 }) {
   const { api } = useSntUi()
+  const t = useKitTranslate()
 
   const containerRef = useRef(null)
   const streetLayerRef = useRef(null)
+  const buildStreetsRef = useRef(null)
   const satelliteLayerRef = useRef(null)
   const hoverTimeout = useRef(null)
   const onZoomToAllRef = useRef(onZoomToAll)
@@ -113,6 +146,35 @@ export function SntMap({
   const [activeLayer, setActiveLayer] = useState('street') // 'street' | 'satellite'
   const [showShortLayer, setShowShortLayer] = useState(false)
   const [layerToggles, setLayerToggles] = useState([])
+
+  // ---- 2D / 3D ----
+  // 3D is pure Mapbox GL: it needs a token and WebGL2.
+  const can3d = Boolean(mapboxKey) && isWebGlSupported()
+  const [internalMode, setInternalMode] = useState(defaultMode === '3d' ? '3d' : '2d')
+  const isModeControlled = controlledMode !== undefined
+  const requestedMode = isModeControlled ? controlledMode : internalMode
+  const [glFailed, setGlFailed] = useState(false)
+  const is3d = requestedMode === '3d' && can3d && !glFailed
+  // The 3D map once its style has loaded, with the street style it was built for.
+  const [gl, setGl] = useState(null)
+  // Layers see the GL map only while it matches the current props. A style
+  // change hides it in the same render, so layers tear down on the live map
+  // before the effect below replaces it.
+  const glMap = is3d && gl && gl.style === streetStyle ? gl.map : null
+  const modeToggleRef = useRef(null)
+  const scaleControlRef = useRef(null)
+  const activeLayerRef = useRef(activeLayer)
+  activeLayerRef.current = activeLayer
+  // The 3D camera while the view is rebuilt for another street style.
+  const glCameraRef = useRef(null)
+
+  const switchMode = useRef(null)
+  switchMode.current = () => {
+    const next = is3d ? '2d' : '3d'
+    if (next === '3d') setGlFailed(false)
+    if (!isModeControlled) setInternalMode(next)
+    onModeChange?.(next)
+  }
 
   const hasSatellite = Boolean(mapboxKey)
   // Retina screens get 512px @2x tiles, matching the platform's raster layer.
@@ -140,6 +202,7 @@ export function SntMap({
 
     let streets = buildStreets()
     streetLayerRef.current = streets
+    buildStreetsRef.current = buildStreets
 
     if (tileSatellite) {
       satelliteLayerRef.current = L.tileLayer(tileSatellite, {
@@ -249,7 +312,29 @@ export function SntMap({
     }
 
     if (showScale) {
-      L.control.scale({ imperial: false }).addTo(leafletMap)
+      scaleControlRef.current = L.control.scale({ imperial: false }).addTo(leafletMap)
+    }
+
+    // 2D/3D switch, bottom-right — the platform's mode toggle. Its label is
+    // the view it switches to; the mode effect below keeps it current.
+    if (show3dToggle && mapboxKey && isWebGlSupported()) {
+      const ModeToggle = L.Control.extend({
+        options: { position: 'bottomright' },
+        onAdd() {
+          const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control snt-map-mode-toggle')
+          const link = L.DomUtil.create('a', '', container)
+          link.href = '#'
+          link.setAttribute('role', 'button')
+          L.DomEvent.disableClickPropagation(container)
+          L.DomEvent.on(link, 'click', (e) => {
+            L.DomEvent.preventDefault(e)
+            switchMode.current()
+          })
+          modeToggleRef.current = link
+          return container
+        },
+      })
+      new ModeToggle().addTo(leafletMap)
     }
 
     let searchMarker = null
@@ -300,21 +385,184 @@ export function SntMap({
     streetLayerRef.current?.setSntStreetStyle?.(streetStyle)
   }, [streetStyle])
 
-  // Street/satellite toggle effect.
+  // Street/satellite toggle effect. In 3D the GL view draws the basemap, so
+  // the Leaflet one comes off the map (freeing its WebGL context).
   useEffect(() => {
     if (!map) return
     const streets = streetLayerRef.current
     const satellite = satelliteLayerRef.current
-    if (!satellite) return
+
+    if (is3d) {
+      if (map.hasLayer(streets)) map.removeLayer(streets)
+      if (satellite && map.hasLayer(satellite)) map.removeLayer(satellite)
+      // mapbox-gl-leaflet keeps its GL map (and WebGL context) across
+      // remove/add. Release it, so 3D does not hold two contexts per map —
+      // browsers cap them (~16) and drop the oldest. A new street layer is
+      // built when the map returns to 2D.
+      const glStreets = streets?.getMapboxMap?.()
+      if (glStreets) {
+        glStreets.remove()
+        streetLayerRef.current = null
+      }
+      return
+    }
+    if (!streetLayerRef.current) streetLayerRef.current = buildStreetsRef.current()
+    const streets2d = streetLayerRef.current
+    if (!satellite) {
+      if (!map.hasLayer(streets2d)) map.addLayer(streets2d)
+      return
+    }
 
     if (activeLayer === 'satellite') {
-      if (map.hasLayer(streets)) map.removeLayer(streets)
+      if (map.hasLayer(streets2d)) map.removeLayer(streets2d)
       if (!map.hasLayer(satellite)) map.addLayer(satellite)
     } else {
       if (map.hasLayer(satellite)) map.removeLayer(satellite)
-      if (!map.hasLayer(streets)) map.addLayer(streets)
+      if (!map.hasLayer(streets2d)) map.addLayer(streets2d)
     }
-  }, [activeLayer, map])
+  }, [activeLayer, map, is3d])
+
+  // The mode button shows the view it switches to.
+  useEffect(() => {
+    const link = modeToggleRef.current
+    if (!link) return
+    link.textContent = is3d ? '2D' : '3D'
+    link.title = t(is3d ? 'map.mode.switchTo2d' : 'map.mode.switchTo3d')
+  }, [map, is3d, t])
+
+  // Pins whose names overlap hide them (the platform's declutter).
+  useEffect(() => {
+    if (!map) return
+    const tiles = map.getPane('tilePane')
+    return watchPinNames(
+      map.getPane('mapPane'),
+      (run) => {
+        map.on('zoomend moveend resize', run)
+        return () => map.off('zoomend moveend resize', run)
+      },
+      (node) => tiles.contains(node),
+    )
+  }, [map])
+
+  // ---- 3D view ----
+  // A GL map laid over the Leaflet map: above its panes (z-index 400), below
+  // its controls (1000), so every control stays where it is. Rebuilt when the
+  // street style changes, keeping the camera.
+  useEffect(() => {
+    if (!map || !is3d) {
+      glCameraRef.current = null
+      return
+    }
+
+    const container = map.getContainer()
+    const host = L.DomUtil.create('div', 'snt-map-3d', container)
+    Object.assign(host.style, { position: 'absolute', inset: '0', zIndex: '500' })
+    // Gestures on the GL view are its own: keep them from also driving the
+    // Leaflet map underneath. (Not mouseup/mousemove — GL ends its drags on
+    // the document.)
+    const stop = (e) => e.stopPropagation()
+    const stopped = ['mousedown', 'pointerdown', 'touchstart', 'wheel', 'dblclick', 'contextmenu', 'click']
+    stopped.forEach((type) => host.addEventListener(type, stop))
+
+    const leafletCenter = map.getCenter()
+    const camera = glCameraRef.current || {
+      center: [leafletCenter.lng, leafletCenter.lat],
+      zoom: leafletToGlZoom(map.getZoom()),
+    }
+
+    let glView
+    try {
+      glView = createGl3dMap({
+        container: host,
+        mapboxKey,
+        styleKey: streetStyle,
+        ...camera,
+        onStyleLoad: (loaded) => {
+          setGlSatelliteVisible(loaded, activeLayerRef.current === 'satellite')
+          setGl({ map: loaded, style: streetStyle })
+        },
+      })
+    } catch {
+      // Out of WebGL contexts: stay in 2D for the rest of the session.
+      disableWebGl()
+      host.remove()
+      setGlFailed(true)
+      return
+    }
+
+    // ---- one camera for both maps ----
+    // Leaflet → GL: anything that moves the Leaflet map (zoom buttons, current
+    // location, zoom-to-all, geocoder, a layer's fitBounds) moves the 3D view.
+    // GL → Leaflet: the Leaflet map follows every 3D move, so leaving 3D lands
+    // where the user was. `fromGl` keeps the two from echoing each other.
+    let fromGl = false
+    const onLeafletMoveEnd = () => {
+      if (fromGl) return
+      const c = map.getCenter()
+      const zoom = leafletToGlZoom(map.getZoom())
+      glView.easeTo({ center: [c.lng, c.lat], zoom, pitch: pitchForZoom(zoom), duration: 600 })
+    }
+    const onGlMoveEnd = () => {
+      const c = glView.getCenter()
+      fromGl = true
+      try {
+        map.setView([c.lat, c.lng], glToLeafletZoom(glView.getZoom()), { animate: false })
+      } finally {
+        fromGl = false
+      }
+    }
+    map.on('moveend', onLeafletMoveEnd)
+    glView.on('moveend', onGlMoveEnd)
+
+    // The scale bar is wrong under a tilted camera: hidden in 3D.
+    const scaleEl = scaleControlRef.current?.getContainer()
+    if (scaleEl) scaleEl.style.display = 'none'
+
+    // Lift the bottom-right controls (the mode button) above GL's logo and
+    // attribution. Measured: GL's compact attribution changes height.
+    const corner = container.querySelector('.leaflet-bottom.leaflet-right')
+    const liftCorner = () => {
+      const glCorner = host.querySelector('.mapboxgl-ctrl-bottom-right')
+      if (!corner || !glCorner) return
+      const lift = container.getBoundingClientRect().bottom - glCorner.getBoundingClientRect().top
+      corner.style.bottom = `${Math.max(0, Math.round(lift))}px`
+    }
+    liftCorner()
+    glView.on('resize', liftCorner)
+    glView.once('idle', liftCorner)
+
+    const stopDeclutter = watchPinNames(glView.getCanvasContainer(), (run) => {
+      glView.on('moveend', run)
+      glView.on('resize', run)
+      return () => {
+        glView.off('moveend', run)
+        glView.off('resize', run)
+      }
+    })
+
+    return () => {
+      glCameraRef.current = {
+        center: glView.getCenter().toArray(),
+        zoom: glView.getZoom(),
+        pitch: glView.getPitch(),
+        bearing: glView.getBearing(),
+      }
+      map.off('moveend', onLeafletMoveEnd)
+      stopDeclutter()
+      if (scaleEl) scaleEl.style.display = ''
+      if (corner) corner.style.bottom = ''
+      setGl(null)
+      glView.remove()
+      host.remove()
+    }
+    // mapboxKey is fixed for the map's life, as in the 2D init.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, is3d, streetStyle])
+
+  // Street / satellite in 3D.
+  useEffect(() => {
+    if (glMap) setGlSatelliteVisible(glMap, activeLayer === 'satellite')
+  }, [glMap, activeLayer])
 
   // Layer components call this to publish a toggle into the hover panel.
   // Re-calling with the same id replaces the entry; the returned cleanup
@@ -351,7 +599,9 @@ export function SntMap({
       <div ref={containerRef} className="snt-map" style={{ width: '100%', height: '100%' }} />
 
       {map && (
-        <SntMapContext.Provider value={{ map, L, registerLayerToggle }}>
+        <SntMapContext.Provider
+          value={{ map, L, registerLayerToggle, mode: is3d ? '3d' : '2d', glMap }}
+        >
           {children}
         </SntMapContext.Provider>
       )}

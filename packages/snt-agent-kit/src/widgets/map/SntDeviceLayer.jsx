@@ -1,10 +1,13 @@
 /**
  * SntDeviceLayer — renders Sensolus device markers inside <SntMap>.
  *
- * Builds on <SntMarkerClusterLayer> with Sensolus defaults:
- *  - blue SVG pin icon
+ * Builds on <SntMarkerClusterLayer> with the platform's asset map look
+ * (assetPin.js):
+ *  - the Sensolus pin: the asset type's colour, the glyph, the name under the
+ *    point; alarm, moving, decorator, offline stripes and network location
+ *    read from the device (devicePinOptions)
+ *  - clusters ringed green for their moving share, with the highest alarm
  *  - popup with device name/serial + lastAddress
- *  - permanent label tooltip with device name
  *
  * Props:
  *   devices         - TrackerMetadata-shaped objects (need lastLat / lastLng)
@@ -12,15 +15,31 @@
  *   fitBounds       - default true
  *   cluster         - default true (set false to render plain markers)
  *   renderPopup     - (device) => string | ReactNode override
- *   getMarkerIcon   - (device) => L.Icon override
+ *   getPinLook      - (device) => pin options merged over what is read from
+ *                     the device: `color` (an asset-type palette key, see
+ *                     SNT_PIN_COLORS — the Sensolus API's device has none),
+ *                     `iconUrl` (a glyph), `state` ({ text, color? }: a label
+ *                     above the pin), `selected`, … Keep it a stable reference.
+ *   getMarkerIcon   - (device) => L.Icon: replaces the pin altogether (the
+ *                     name then shows as a label above the marker)
  */
 import { useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
 import { useSntMap } from './SntMap'
 import { SntMarkerClusterLayer } from './SntMarkerClusterLayer'
 import { escapeHtml } from './mapUtils'
+import { addGlPointLayer } from './gl3d'
+import {
+  assetPinIcon,
+  deviceAlertSeverity,
+  deviceIsMoving,
+  deviceIsOffline,
+  devicePinOptions,
+} from './assetPin'
 
-// Canonical Sensolus asset marker (matches the platform's SvgIcon). The body
+// The classic Sensolus asset marker (the platform's SvgIcon, before its asset
+// map moved to the pin of assetPin.js). Kept for apps that build it themselves
+// through createDeviceIcon; SntDeviceLayer draws the pin. The body
 // (#asset-bg-normal) is filled by state colour; #asset-icon holds a white glyph;
 // the motion dot / alert bell show only when requested. Rendered 48×55, viewBox
 // "0 8 48 48", tail anchored at [23, 43].
@@ -48,7 +67,8 @@ function deviceMarkerSvg({ bg, icon, moving, alertSeverity, network }) {
 }
 
 /**
- * Build a Leaflet divIcon for a Sensolus asset marker.
+ * Build a Leaflet divIcon for the classic Sensolus asset marker. The
+ * platform's current pin is assetPinIcon() / devicePinOptions().
  * @param {object} opts
  * @param {'ONLINE'|'OFFLINE'} opts.state - colour preset (default ONLINE)
  * @param {string} opts.bgColor - override body colour
@@ -81,24 +101,15 @@ export function createDeviceIcon({
   })
 }
 
-const defaultDeviceIcon = createDeviceIcon()
+// The platform's pin for a device, with an app's own look on top.
+const devicePin = (device, look) => assetPinIcon({ ...devicePinOptions(device), ...look })
+const defaultDeviceMarkerIcon = (device) => devicePin(device)
 
-// Map a device's shape to marker options, tolerating absent fields (renders
-// ONLINE when nothing indicates otherwise).
-function defaultDeviceMarkerIcon(device) {
-  const offline =
-    device.online === false ||
-    device.offline === true ||
-    device.connectionState === 'OFFLINE' ||
-    device.state === 'OFFLINE'
-  const moving = device.activityState === 'moving' || device.moving === true
-  if (!offline && !moving && !device.alertSeverity) return defaultDeviceIcon
-  return createDeviceIcon({
-    state: offline ? 'OFFLINE' : 'ONLINE',
-    moving,
-    alertSeverity: device.alertSeverity,
-  })
-}
+// What a device adds to its cluster: moving, its alarm.
+const deviceClusterSummary = (device) => ({
+  moving: deviceIsMoving(device) && !deviceIsOffline(device),
+  alertSeverity: deviceAlertSeverity(device),
+})
 
 const defaultLabel = (device) => device.name || device.serial || 'Device'
 
@@ -107,18 +118,30 @@ const defaultPopup = (device) => {
   return `<strong>${escapeHtml(label)}</strong>${device.lastAddress ? `<br>${escapeHtml(device.lastAddress)}` : ''}`
 }
 
+// Stable references: new ones each render would rebuild the markers (and refit).
+const devicePosition = (d) => [d.lastLat, d.lastLng]
+const deviceLabel = (d) => escapeHtml(defaultLabel(d))
+const DEVICE_LABEL_OFFSET = [0, -25]
+
 export function SntDeviceLayer({
   devices,
   visible = true,
   fitBounds = true,
   cluster = true,
   renderPopup = defaultPopup,
-  getMarkerIcon = defaultDeviceMarkerIcon,
+  getPinLook,
+  getMarkerIcon,
 }) {
   const positioned = useMemo(
     () => (devices || []).filter(d => d.lastLat != null && d.lastLng != null),
     [devices]
   )
+  const markerIcon = useMemo(
+    () => getMarkerIcon || (getPinLook ? (d) => devicePin(d, getPinLook(d)) : defaultDeviceMarkerIcon),
+    [getMarkerIcon, getPinLook]
+  )
+  // The pin carries the name; a custom marker gets it as a label above.
+  const label = getMarkerIcon ? deviceLabel : undefined
 
   if (cluster) {
     return (
@@ -126,11 +149,12 @@ export function SntDeviceLayer({
         items={positioned}
         visible={visible}
         fitBounds={fitBounds}
-        getPosition={d => [d.lastLat, d.lastLng]}
-        getMarkerIcon={getMarkerIcon}
+        getPosition={devicePosition}
+        getMarkerIcon={markerIcon}
+        getClusterSummary={deviceClusterSummary}
         renderPopup={renderPopup}
-        renderTooltip={d => escapeHtml(defaultLabel(d))}
-        tooltipOffset={[0, -25]}
+        renderTooltip={label}
+        tooltipOffset={DEVICE_LABEL_OFFSET}
       />
     )
   }
@@ -141,13 +165,14 @@ export function SntDeviceLayer({
       visible={visible}
       fitBounds={fitBounds}
       renderPopup={renderPopup}
-      getMarkerIcon={getMarkerIcon}
+      getMarkerIcon={markerIcon}
+      renderTooltip={label}
     />
   )
 }
 
-function PlainDeviceLayer({ devices, visible, fitBounds, renderPopup, getMarkerIcon }) {
-  const { map } = useSntMap()
+function PlainDeviceLayer({ devices, visible, fitBounds, renderPopup, getMarkerIcon, renderTooltip }) {
+  const { map, glMap } = useSntMap()
   const groupRef = useRef(null)
 
   useEffect(() => {
@@ -165,12 +190,14 @@ function PlainDeviceLayer({ devices, visible, fitBounds, renderPopup, getMarkerI
     for (const device of devices) {
       const marker = L.marker([device.lastLat, device.lastLng], { icon: getMarkerIcon(device) })
       marker.bindPopup(renderPopup(device))
-      marker.bindTooltip(escapeHtml(defaultLabel(device)), {
-        permanent: true,
-        direction: 'top',
-        offset: [0, -25],
-        className: 'snt-device-label',
-      })
+      if (renderTooltip) {
+        marker.bindTooltip(renderTooltip(device), {
+          permanent: true,
+          direction: 'top',
+          offset: DEVICE_LABEL_OFFSET,
+          className: 'snt-device-label',
+        })
+      }
       group.addLayer(marker)
     }
 
@@ -186,7 +213,21 @@ function PlainDeviceLayer({ devices, visible, fitBounds, renderPopup, getMarkerI
       if (map.hasLayer(group)) map.removeLayer(group)
       if (groupRef.current === group) groupRef.current = null
     }
-  }, [map, devices, visible, fitBounds, renderPopup, getMarkerIcon])
+  }, [map, devices, visible, fitBounds, renderPopup, getMarkerIcon, renderTooltip])
+
+  // 3D view: the same markers on the GL map, unclustered.
+  useEffect(() => {
+    if (!glMap || !visible || !devices.length) return
+    return addGlPointLayer(glMap, {
+      items: devices,
+      getPosition: devicePosition,
+      getMarkerIcon,
+      renderPopup,
+      renderTooltip,
+      tooltipOffset: DEVICE_LABEL_OFFSET,
+      cluster: false,
+    })
+  }, [glMap, devices, visible, renderPopup, getMarkerIcon, renderTooltip])
 
   return null
 }

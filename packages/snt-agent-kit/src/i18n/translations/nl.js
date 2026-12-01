@@ -133,4 +133,8 @@ export default {
   'orgDetail.otherDetails': 'Overige details',
   'orgDetail.locked': 'Vergrendeld',
   'orgDetail.active': 'Actief',
+
+  // SntMap
+  'map.mode.switchTo3d': 'Overschakelen naar 3D-weergave',
+  'map.mode.switchTo2d': 'Overschakelen naar 2D-weergave',
 }

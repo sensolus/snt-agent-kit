@@ -66,3 +66,31 @@ export function makeGeocoderAdapter(geocode) {
     },
   }
 }
+
+/** Where each shown zone's pin goes: its centre, its bounds, its badge colour. */
+export function zonePlaces(geozones) {
+  const places = []
+  for (const gz of geozones) {
+    if (gz.hideOnMap) continue
+    let center
+    let bounds
+    if (gz.circleGeozone?.point) {
+      center = L.latLng(gz.circleGeozone.point.x, gz.circleGeozone.point.y)
+      bounds = center.toBounds(gz.circleGeozone.radius * 2)
+    } else if (gz.coordinates?.length) {
+      bounds = L.latLngBounds(gz.coordinates.map(c => [c.x, c.y]))
+      center = bounds.getCenter()
+    } else {
+      continue
+    }
+    places.push({
+      id: gz.id,
+      name: gz.name || '',
+      iconUrl: gz.iconUrl,
+      color: gz.borderColor || '#0071A1',
+      center,
+      bounds,
+    })
+  }
+  return places
+}

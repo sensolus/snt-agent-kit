@@ -101,3 +101,17 @@ export function useLocale() {
   if (!ctx) throw new Error('useLocale must be used within LocaleProvider')
   return ctx
 }
+
+/**
+ * Kit-internal: the translator when a LocaleProvider is present, English
+ * otherwise — for widgets (like SntMap) that must not require the provider.
+ */
+export function useKitTranslate() {
+  const ctx = useContext(LocaleContext)
+  if (ctx) return ctx.t
+  return (key, ...args) => {
+    const entry = en[key]
+    if (typeof entry === 'function') return entry(...args)
+    return entry !== undefined ? entry : key
+  }
+}
