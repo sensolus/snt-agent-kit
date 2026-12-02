@@ -1,14 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.13.0
 
 ### `@sensolus/snt-agent-kit`
 
 - **`fitFrameToContent()`**: keeps the frame of an asset tab declared `height: content` as tall as the page, so the platform's asset page scrolls instead of the frame (as its Status tab). It reports the height of `<body>` through the bridge (`resize`) whenever it changes; nothing outside the platform, and it stops by itself in a frame that doesn't take the height. README: "Asset tab height".
 
-### `@sensolus/create-snt-agent-app`
+### `@sensolus/create-snt-agent-app` 0.8.7
 
 - `sensolus-app.yaml` and `CLAUDE.md` describe the new `assetTabs[].height` (`fill`, the default, or `content`).
+- **Cadences every_2_hours to every_12_hours.** The README and the comment on `cadence` in `sensolus-app.yaml` mention them: a scheduled action can run every 2, 3, 4, 6, 8 or 12 hours, at the hours of the day the number divides, in the organisation's timezone. They need an Agent Manager and a platform that know them.
 
 ## 0.12.1
 
