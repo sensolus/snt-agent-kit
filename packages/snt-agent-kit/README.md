@@ -150,6 +150,7 @@ import {
 | `reloadPlatform()` | Reloads the platform page and this frame with it, e.g. after changing the organisation's branding. |
 | `agentAssetTabId(agentName, tabId)` | Not a navigation: the id of an asset tab (`assetTabs[].id` in `sensolus-app.yaml`) to pass as `navigateToDevice`'s `tab`, `agent-<agent name>-<tab id>`. The agent name is the app's name in the platform. |
 | `isEmbedded()` | Not a navigation: `true` when the app runs in a platform frame. |
+| `fitFrameToContent()` | Not a navigation: keeps the frame of an asset tab declared `height: content` as tall as the page, so the asset page scrolls instead of the frame. Call it once on the tab's page; returns a function that stops it. See [Asset tab height](#asset-tab-height). |
 
 Each navigation returns a Promise: `true` once the platform accepted it, or a
 `SntBridgeError` with a `code`:
@@ -161,6 +162,35 @@ Each navigation returns a Promise: `true` once the platform accepted it, or a
 | `unsupported_type` / `unsupported_target` | The platform is older than the call: `reload` needs 6.2.0, `navigateToAgentPage` needs the platform release with agent asset tabs. |
 | `internal_error` | The platform failed. |
 | `not_embedded` | The app doesn't run in a platform frame (the bridge never posts). |
+
+### Asset tab height
+
+An asset tab (`assetTabs` in `sensolus-app.yaml`) picks how tall its frame is
+with `height`:
+
+| `height` | The frame | Use it for |
+|---|---|---|
+| `fill` (default) | Fills the window below the platform's tab bar; the page scrolls **inside** the frame, as the platform's Journeys tab. | An app-like page: a full-height map, a table pinned to the window (`SntTable scroll="viewport"`), sticky headers. |
+| `content` | As tall as the page; the **asset page** scrolls, as the platform's Status tab. | A report-like page: a summary, a filter, cards, a list. |
+
+A `content` tab must call `fitFrameToContent()` once; until it does, the
+frame keeps 480 px.
+
+```jsx
+import { useEffect } from 'react'
+import { fitFrameToContent } from '@sensolus/snt-agent-kit'
+
+export function AirsidePage() {
+  useEffect(() => fitFrameToContent(), [])
+  // ...
+}
+```
+
+The height is measured to the bottom of `<body>`, so a `content` page must not
+size itself to the window: no `100vh`, no `height: 100%` on html/body/#root, no
+`SntTable scroll="viewport"`. A dialog centred in the frame may open out of
+view on a tall page. Platforms before the release with tab heights frame every
+tab as `fill`; `fitFrameToContent()` then stops by itself.
 | `timeout` | No answer within 10 seconds: the parent page isn't the platform. |
 
 **Links that work in both places.** Call the bridge when embedded, and route

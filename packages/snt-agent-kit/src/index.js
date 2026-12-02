@@ -21,7 +21,7 @@ export * from './widgets/index.js'
 // i18n framework (LocaleProvider, useLocale, formatters)
 export * from './i18n/index.js'
 
-// Platform bridge: ask the platform page that frames the app to navigate or reload
+// Platform bridge: ask the platform page that frames the app to navigate, reload or size the frame
 export {
   SntBridgeError,
   isEmbedded,
@@ -32,4 +32,5 @@ export {
   navigateToAgentPage,
   reloadPlatform,
   agentAssetTabId,
+  fitFrameToContent,
 } from './platform/bridge.js'

@@ -1,7 +1,8 @@
 /**
  * Platform bridge: ask the Sensolus platform page that frames this app to do
  * something on its behalf — open an asset, a geozone, an organisation, another
- * page of this app, or reload itself.
+ * page of this app, reload itself, or make an asset tab's frame as tall as this
+ * page.
  *
  * Protocol v1 (`window.postMessage`): the app posts
  *   { source: 'sensolus-agent', version: 1, id, request }
@@ -151,4 +152,53 @@ export function reloadPlatform() {
  */
 export function agentAssetTabId(agentName, tabId) {
   return `agent-${agentName}-${tabId}`
+}
+
+/**
+ * Keep the platform's frame as tall as this page, for an asset tab declared
+ * `height: content` in sensolus-app.yaml: the asset page then scrolls, as on
+ * the platform's own Status tab, and this page never scrolls inside. Call it
+ * once on the tab's page; it reports the page's height now and whenever it
+ * changes. Returns a function that stops it.
+ *
+ * Measured to the bottom of `<body>`: a page that sizes itself to the window
+ * (`100vh`, `height: 100%` on html/body/#root, a full-height map) has no height
+ * of its own to report, so use `height: fill` for such a page.
+ *
+ * Does nothing outside the platform. Stops by itself in a frame that does not
+ * take the height (a menu entry, a `height: fill` tab, or a platform older
+ * than this call).
+ */
+export function fitFrameToContent() {
+  if (typeof window === 'undefined' || typeof ResizeObserver === 'undefined' || !isEmbedded()) {
+    return () => {}
+  }
+  let last = -1
+  let frame = 0
+  let stopped = false
+  const measure = () => {
+    frame = 0
+    const body = document.body
+    if (!body || stopped) return
+    const marginBottom = parseFloat(getComputedStyle(body).marginBottom) || 0
+    const height = Math.ceil(body.getBoundingClientRect().bottom + window.scrollY + marginBottom)
+    if (height === last) return
+    last = height
+    send({ type: 'resize', payload: { height } }).catch((e) => {
+      if (e.code === 'unsupported_type') stop()
+    })
+  }
+  const schedule = () => {
+    if (!frame && !stopped) frame = requestAnimationFrame(measure)
+  }
+  const observer = new ResizeObserver(schedule)
+  const stop = () => {
+    stopped = true
+    observer.disconnect()
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+  }
+  observer.observe(document.body)
+  schedule()
+  return stop
 }

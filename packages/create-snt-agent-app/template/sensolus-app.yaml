@@ -98,6 +98,8 @@ menu:
 #     label: { en: Sample details, nl: Voorbeelddetails, fr: Détails exemple, de: Beispieldetails, es: Detalles de ejemplo }
 #     path: /asset/{serial}      # must name {serial}, no other placeholder
 #     position: last
+#     height: fill               # fill: the frame fills the window, the page scrolls inside;
+#                                # content: the frame is as tall as the page (call fitFrameToContent())
 # assetCards:
 #   - id: summary
 #     label: { en: Sample summary, nl: Voorbeeldoverzicht, fr: Résumé exemple, de: Beispielübersicht, es: Resumen de ejemplo }
