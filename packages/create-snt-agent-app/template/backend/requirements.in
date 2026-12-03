@@ -26,7 +26,7 @@ requests==2.34.2
 python-dotenv==1.2.2
 psycopg2-binary==2.9.12
 pyyaml==6.0.3
-gunicorn==23.0.0
+gunicorn==27.0.1
 
 # Flask-SocketIO serves WebSocket through this; without it the transport quietly
 # falls back to long polling. It arrives transitively, but the fallback is silent
