@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.1
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.8
+
+- **Template dependencies past known vulnerabilities.** Apps made from an older template need the same pins.
+  - `gunicorn` 27.0.1 (was 23.0.0): HTTP request smuggling fixes. Since 27.0 gunicorn answers 400 to a request whose `Transfer-Encoding` does not end with `chunked`. It no longer depends on `packaging`, so `requirements.txt` drops it.
+  - `backend/gunicorn.conf.py` sets `control_socket_disable = True`. Since 25.1 gunicorn opens a control socket under `$HOME`; the image's user has no home directory, so without it every boot logs "Control server error: Permission denied".
+  - `vite` 7.3.8 and `react-router-dom` 7.18.7, which brings `set-cookie-parser` 2.7.3.
+  - The root entry of `frontend/package-lock.json` lists the same exact versions as `package.json`.
+
 ## 0.13.0
 
 ### `@sensolus/snt-agent-kit`
