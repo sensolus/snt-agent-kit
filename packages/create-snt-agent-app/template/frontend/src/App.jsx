@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useNavigate } from 'react-router'
 import { SntUiProvider } from '@sensolus/snt-agent-kit'
 import { LocaleProvider, messages } from './i18n'
 import { AppConfigProvider } from './AppConfigContext'

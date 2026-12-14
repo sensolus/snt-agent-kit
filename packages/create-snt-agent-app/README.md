@@ -343,7 +343,7 @@ Flask host.
 
 Multi-stage Dockerfile:
 
-1. `node:20-slim` — installs from `frontend/package.json` and runs `npm run
+1. `node:22-slim` — installs from `frontend/package.json` and runs `npm run
    build` → `frontend/dist/`.
 2. `python:3.12-slim` — installs `backend/requirements.txt`, copies
    `backend/`, the built `frontend/dist/`, and `sensolus-app.yaml` (served at
