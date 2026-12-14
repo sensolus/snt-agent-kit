@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.4
+
+### `@sensolus/snt-agent-kit`
+
+- Docs: apps import `useNavigate` from `react-router` (React Router 8 has no `react-router-dom`).
+
+### `@sensolus/create-snt-agent-app` 0.8.11
+
+- New apps start on React Router 8.5.1: the template imports from `react-router` instead of `react-router-dom`, which React Router 8 no longer ships. 8.5.1 fixes a crash on malformed URLs in `createRequestHandler` that 7.x still has.
+- The Dockerfile's build stage moves from `node:20-slim` to `node:22-slim`: React Router 8 needs Node 22.22+, and Node 20 is end of life.
+
 ## 0.13.3
 
 ### `@sensolus/snt-agent-kit`

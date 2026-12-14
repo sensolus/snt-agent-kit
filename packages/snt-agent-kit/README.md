@@ -46,7 +46,7 @@ of every section below.
 npm install @sensolus/snt-agent-kit
 ```
 
-Peer deps: `react >=18`, `react-dom >=18`. `react-router-dom` is **not** a
+Peer deps: `react >=18`, `react-dom >=18`. `react-router` is **not** a
 peer dep — apps still use it themselves and pass `navigate` into
 `SntUiProvider`.
 
@@ -55,7 +55,7 @@ In `main.jsx`:
 ```jsx
 import '@sensolus/snt-agent-kit/theme.css'
 import { SntUiProvider, LocaleProvider } from '@sensolus/snt-agent-kit'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { messages } from './i18n'   // app-owned translation keys
 
 function Shell({ children }) {

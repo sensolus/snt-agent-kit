@@ -39,7 +39,7 @@ const SntUiContext = createContext({ api: defaultApi, navigate: null })
  * @param {object} [props.api]     - Override any of: fetchLoginInfo, fetchGeozones, fetchSiteMaps, geocode, reverseGeocode.
  *                                   Each unspecified entry falls back to a same-origin `/api/*` call.
  * @param {function} [props.navigate] - (to: string|number) => void
- *                                   Wire to react-router-dom's useNavigate, Next.js router, etc.
+ *                                   Wire to react-router's useNavigate, Next.js router, etc.
  *                                   When omitted, SntPageHeader falls back to window.history.
  */
 export function SntUiProvider({ api, navigate, children }) {
