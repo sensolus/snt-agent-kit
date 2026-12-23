@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { SntCard, SntLoadingOverlay, SntMessage } from '@sensolus/snt-agent-kit'
 import { useLocale, formatDateTime } from '../i18n'
 

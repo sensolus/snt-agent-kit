@@ -368,7 +368,7 @@ Flask host.
 
 Multi-stage Dockerfile:
 
-1. `node:20-slim` — installs from `frontend/package.json` and runs `npm run
+1. `node:22-slim` — installs from `frontend/package.json` and runs `npm run
    build` → `frontend/dist/`. It runs on the build machine's own CPU
    (`--platform=$BUILDPLATFORM`): the built files are the same for every CPU,
    so an image made for two CPUs builds the frontend once.
