@@ -1,15 +1,38 @@
 # Changelog
 
-## 0.13.4
+## 0.13.6
 
 ### `@sensolus/snt-agent-kit`
 
 - Docs: apps import `useNavigate` from `react-router` (React Router 8 has no `react-router-dom`).
 
-### `@sensolus/create-snt-agent-app` 0.8.11
+### `@sensolus/create-snt-agent-app` 0.8.13
 
 - New apps start on React Router 8.5.1: the template imports from `react-router` instead of `react-router-dom`, which React Router 8 no longer ships. 8.5.1 fixes a crash on malformed URLs in `createRequestHandler` that 7.x still has.
 - The Dockerfile's build stage moves from `node:20-slim` to `node:22-slim`: React Router 8 needs Node 22.22+, and Node 20 is end of life.
+
+## 0.13.5
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.12
+
+- The template's frontend stage builds on the build machine's own CPU (`FROM --platform=$BUILDPLATFORM node:20-slim AS builder`). The platform builds every app for linux/amd64 and linux/arm64. The built files are the same for both, so the frontend builds once, instead of a second time under emulation. Apps made from an older template keep working; with the same line they build faster.
+
+## 0.13.4
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.11
+
+- **An app's calls to the platform are spread: at most 25 a second over all threads**, and up to 50 at once after a quiet moment, so pages stay fast. The platform refuses a login or API key that sends too many calls within 5 minutes, with a 429 and a `Retry-After`.
+  - `backend/sensolus_client_api.py` has a new `call_sensolus(method, endpoint, **kwargs)`, for scheduled actions and background jobs with their own key. `make_sensolus_request()` goes through it as well, and so do the template's other calls to the platform.
+  - `CLAUDE.md` and the README say how to call the platform, and what to do with a 429: "Calling the Sensolus API".
+  - **Apps made from an older template need the same change**: copy `backend/sensolus_client_api.py` from a new app, and replace the app's own `requests` calls to the platform with `call_sensolus()`. Keep one gunicorn worker: the calls are spread per process.
 
 ## 0.13.3
 
